@@ -19,6 +19,7 @@
     "build:playground": "vite build",
     "test:browser": "playwright test",
     "build:plugin": "node scripts/build-plugin.mjs",
+    "watch:plugin": "node scripts/watch-plugin.mjs",
     "verify:plugin": "node scripts/verify-plugin.mjs"
   },
   "dependencies": {
