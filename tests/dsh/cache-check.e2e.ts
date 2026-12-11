@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto'
-import { mkdir, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { chromium } from 'playwright'
 import { expect, it } from 'vitest'
@@ -18,41 +19,21 @@ const commonPrefix = (left: string, right: string) => {
   return index
 }
 
-interface Usage {
-  input_tokens?: number
-  cache_read_input_tokens?: number
-  cache_creation_input_tokens?: number
-  output_tokens?: number
-}
-
 interface Exchange {
   system: string
   tools: string
   model: string
   messages: number
   status: number
-  usage: Promise<Usage>
+  harnessIdentityHash: string
   headersMs: number
-}
-
-async function readUsage(response: Response): Promise<Usage> {
-  if (!response.ok) return {}
-  const lines = (await response.text()).split('\n')
-  const usage: Usage = {}
-  for (const line of lines) {
-    if (!line.startsWith('data:')) continue
-    const data = line.slice(5).trim()
-    if (!data || data === '[DONE]') continue
-    const event = JSON.parse(data)
-    Object.assign(usage, event.message?.usage, event.usage)
-  }
-  return usage
 }
 
 it('compares real DeepSeek prefix cache across DSH sessions and workspaces', async () => {
   expect(process.env.DSH_SNAPSHOT).toBe('record')
   const evidence = process.env.DSH_OPENUI_EVIDENCE_DIR!
   await mkdir(evidence, { recursive: true })
+  const harnessHome = await mkdtemp(join(tmpdir(), 'dsh-openui-cache-home-'))
   const originalFetch = globalThis.fetch
   const exchanges: Exchange[] = []
   const rows: Array<Record<string, unknown>> = []
@@ -68,22 +49,20 @@ it('compares real DeepSeek prefix cache across DSH sessions and workspaces', asy
     }
     const started = performance.now()
     const response = await originalFetch(resource, init)
-    const usage = readUsage(response.clone())
-    void usage.catch(() => undefined)
     exchanges.push({
       system: body.system,
       tools: JSON.stringify(body.tools ?? []),
       model: body.model,
       messages: body.messages.length,
       status: response.status,
-      usage,
+      harnessIdentityHash: hash(new Headers(init.headers).get('x-deepseek-harness-user-id') ?? ''),
       headersMs: Math.round(performance.now() - started),
     })
     return response
   }
   try {
     for (let workspace = 1; workspace <= 3; workspace++) {
-      const scaffold = await launchWebScaffold({ extraInstallAnchors: [join(process.env.DSH_OPENUI_PLUGIN_DIR!, 'package.json')] })
+      const scaffold = await launchWebScaffold({ harnessHome, extraInstallAnchors: [join(process.env.DSH_OPENUI_PLUGIN_DIR!, 'package.json')] })
       let browser: Awaited<ReturnType<typeof chromium.launch>> | undefined
       try {
         await scaffold.ctx.agentDefaultModel.saveSelection({ provider: 'deepseek-official', model })
@@ -106,17 +85,19 @@ it('compares real DeepSeek prefix cache across DSH sessions and workspaces', asy
             await input.fill(`Cache measurement ${id}. Reply with exactly OK in plain text without using tools.`)
             await input.press('Enter')
             const settledId = await settled
-            const provider = scaffold.ctx.sessions.get(settledId)?.requestHeader()?.config.provider
+            const actualSession = scaffold.ctx.sessions.get(settledId)!
+            const provider = actualSession.requestHeader()?.config.provider
+            const usage = actualSession.snapshotEvents().filter(event => event.type === 'assistant/message').at(-1)?.data.usage
             const captured = exchanges.slice(count)
             const exchange = captured.at(-1)
             expect(exchange, `${id}: real Messages request carrying the OpenUI section`).toBeDefined()
-            const { system, tools, usage, headersMs, status, messages, model: requestModel } = exchange!
+            const { system, tools, harnessIdentityHash, headersMs, status, messages, model: requestModel } = exchange!
             const start = system.indexOf(openuiStart)
             const end = system.indexOf(openuiEnd, start)
             expect(end, `${id}: end of OpenUI prompt`).toBeGreaterThan(start)
             const through = end + openuiEnd.length
-            const allUsage = await usage
-            const { cache_read_input_tokens: hit, cache_creation_input_tokens: write = 0, input_tokens: uncached, output_tokens: output } = allUsage
+            expect(usage, `${id}: provider usage persisted on assistant message`).toBeDefined()
+            const { cacheReadTokens: hit, cacheWriteTokens: write = 0, inputTokens: uncached, outputTokens: output } = usage!
             const total = (hit ?? 0) + write + (uncached ?? 0)
             const baselineId = turn === 2 ? `W${workspace}S${session}T1` : session === 2 ? `W${workspace}S1T1` : 'W1S1T1'
             const baseline = saved.get(baselineId)
@@ -132,6 +113,7 @@ it('compares real DeepSeek prefix cache across DSH sessions and workspaces', asy
               matchedSystemBytes: matchedSys === undefined ? undefined : countBytes(system.slice(0, matchedSys)),
               matchedThroughPrompt: matchedSys === undefined ? undefined : matchedSys >= through,
               sameTools: baseline === undefined ? undefined : baseline.tools === tools,
+              sameHarnessIdentity: baseline === undefined ? undefined : baseline.harnessIdentityHash === harnessIdentityHash,
             }
             saved.set(id, exchange!)
             rows.push(row)
@@ -156,6 +138,7 @@ it('compares real DeepSeek prefix cache across DSH sessions and workspaces', asy
     }
   } finally {
     globalThis.fetch = originalFetch
+    await rm(harnessHome, { recursive: true, force: true })
     await writeFile(join(evidence, 'cache-metrics.json'), JSON.stringify(rows, null, 2) + '\n')
   }
   expect(rows).toHaveLength(12)
