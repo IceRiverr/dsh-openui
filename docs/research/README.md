@@ -1,20 +1,22 @@
 # Research Index / 研究索引
 
-当前阶段：Phase 0。优先理解上游已有能力，避免重复建设。研究文档记录事实、证据和实验，设计决策放入 [design](../design/README.md)。
+更新：2026-12-11。R000–R007 静态研究已归档；真实运行时实验尚未执行。研究完成不代表插件已实现或兼容性通过。
 
-| ID | 主题 | 状态 |
+| ID | 研究 | 状态 |
 | --- | --- | --- |
-| R000 | [技术选型：Fork vs 新建](r000-technology-selection.md) | 初步完成，待实测 |
-| R001 | OpenUI Lang：语法、组件、引用、状态、表达式、函数、Action | Planned |
-| R002 | OpenUI Parser / Runtime：从增量源码到 AST、求值与 React 渲染 | Planned |
-| R003 | OpenUI 组件库：Schema、Prompt 生成、主题、扩展与依赖 | Planned |
-| R004 | DSH 插件架构：Cordis、Host/Client、Slot、Prompt、Skill、Action | Planned |
-| R005 | 两个 DSH UI 插件：源码、集成、错误恢复与工程实践 | Planned |
-| R006 | 流式渲染与状态：生命周期、历史重放、交互、可靠性 | Planned |
-| R007 | 综合验证与架构决策：依赖版本、范围、接口与取舍 | Planned |
+| R000 | [技术选型](r000-technology-selection.md) | 静态研究完成，固定快照复核 |
+| R001 | [OpenUI Lang](r001-openui-lang.md) | 静态研究完成 |
+| R002 | [Parser / Runtime](r002-parser-runtime.md) | 静态研究完成 |
+| R003 | [组件库、扩展机制、Prompt](r003-component-library.md) | 静态研究完成；发布包检查待做 |
+| R004 | [DSH 插件架构](r004-dsh-plugin-architecture.md) | 静态研究完成 |
+| R005 | [现有插件源码分析](r005-existing-plugins.md) | 静态研究完成 |
+| R006 | [流式渲染与交互](r006-streaming-interactivity.md) | 静态研究完成；fixtures 待运行 |
+| R007 | [综合架构决策](r007-architecture-decision.md) | 静态研究完成；运行时 gate 待通过 |
+
+## 下一步
+
+进入 Phase 1 最小技术验证准备，先做依赖检查与 E01。遵守 [MVP 验证计划](../design/mvp-validation.md)；实验未完成之前不宣称生产可用。设计文件参见 [design](../design/README.md)。
 
 ## 研究方法
 
-每份报告应包括研究问题、实际查阅的源码/官方文档与版本、核心机制、最小示例、可复用能力、局限、待验证问题及对本项目的影响。若运行实验，附可复现步骤与结果；没有运行则明确标注。
-
-建议顺序：R001 → R002 / R003 → R004 / R005 → R006 → R007。R000 是方向性决策，不是运行时验证结果。
+每份报告包括问题、上游源码链接及版本、核心机制、取舍、待验证问题。固定源码 commit；如果运行实验，记录可复现环境及原始结果。区分上游声明、源码观察、推断和实测。禁止将未执行的测试写为通过。

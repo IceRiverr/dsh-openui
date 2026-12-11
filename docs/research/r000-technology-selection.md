@@ -86,3 +86,17 @@ C 最符合轻量、长期可扩展的目标。若必须立即提供成熟 Artif
 5. 停止生成、历史重放、无插件、非法程序和多会话下是否可靠？
 
 详见 [MVP 验证计划](../design/mvp-validation.md)。这些问题未验证前，不将方案 C 的预期优势写成已实现成果。
+
+## 8. 2026-12-11 固定版本复核
+
+后续研究对以下源码快照重新检查，R000 的方向性判断维持不变。具体证据及修订见 [R001–R007](README.md)。前期正文中的 main 链接保留作为原始研究记录。
+
+| 上游 | 固定 commit |
+| --- | --- |
+| OpenUI | [1d57534](https://github.com/thesysdev/openui/tree/1d57534909714a1006ad5614444a6bfb3532dc1d) |
+| DSH | [da0d984](https://github.com/deepseek-ai/deepseek-harness/tree/da0d9842537f4ce472691d53ad9467eaa5a0b0a8) |
+| Open Intelligent UI | [068982d](https://github.com/thesysdev/open-intelligent-ui/tree/068982d3135664386641faab7f2c31feebb1969f) |
+| dsh-intelligent-ui | [da92a3d](https://github.com/Zephinel/dsh-intelligent-ui/tree/da92a3da9c024669886f3763c29f0f9b5c9ad64b) |
+| dsh-genui | [e494552](https://github.com/omdsh-dev/dsh-genui/tree/e494552e2f2aae12d6eb9e202a00dc6213b95f5d) |
+
+复核确认原生 fence slot 支持 chunk 更新，OpenUI runtime 支持全文增量解析；修正先前关于 React 19 的过强推断：本次 react-lang 源码 peer 声明为 "*"，真实兼容仍需测试。发现安装遥测默认开启及 Query 自动工具能力，已纳入 R007 的默认权限建议。所有结论仍属静态分析。

@@ -8,7 +8,7 @@ A lightweight, streaming-first generative UI plugin for [DeepSeek Harness](https
 
 ## Status / 项目状态
 
-**Phase 0 — Research & Design（研究与设计）**
+**Phase 0 — 静态研究已归档；Phase 1 — 最小技术验证待启动**
 
 本项目目前尚无可安装插件。尚未确定 npm 发布名称、依赖版本和宿主兼容范围。不要把计划中的能力理解为已实现功能。
 
@@ -30,7 +30,7 @@ A lightweight, streaming-first generative UI plugin for [DeepSeek Harness](https
 
 | 阶段 | 目标 | 状态 |
 | --- | --- | --- |
-| Phase 0 | 研究、架构决策与技术验证设计 | In progress |
+| Phase 0 | 研究、架构决策与技术验证设计 | Static research completed |
 | Phase 1 | 最小 DSH 插件：Markdown 内嵌、流式渲染、响应式状态、Agent 交互 | Planned |
 | Phase 2 | 可靠性、主题、组件扩展、持久化与发布 | Planned |
 
@@ -41,6 +41,7 @@ A lightweight, streaming-first generative UI plugin for [DeepSeek Harness](https
 - [AGENTS.md](AGENTS.md) — Agent 协作与开发原则
 - [研究索引](docs/research/README.md)
 - [R000 技术选型研究](docs/research/r000-technology-selection.md)
+- [R007 综合架构决策](docs/research/r007-architecture-decision.md)
 - [设计索引](docs/design/README.md)
 - [初步架构](docs/design/architecture.md)
 - [最小技术验证计划](docs/design/mvp-validation.md)

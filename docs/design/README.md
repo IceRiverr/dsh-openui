@@ -8,3 +8,5 @@
 | [mvp-validation.md](mvp-validation.md) | Proposed |
 
 状态定义：Proposed（待验证或确认）、Accepted（已确认）、Superseded（被后续决策替代）。修改长期决策时说明证据、取舍和影响。研究证据参见 [research](../research/README.md)。
+
+研究阶段综合建议：[R007 架构决策](../research/r007-architecture-decision.md)。静态研究完成，实际验证尚未执行。

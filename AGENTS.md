@@ -12,7 +12,7 @@ dsh-openui 是独立的 DeepSeek Harness Generative UI 插件，采用 OpenUI �
 4. Streaming First：验证实际流式生命周期、前向引用、状态保持、最终一致性与错误降级。
 5. Local First：普通计算、筛选和状态更新在客户端完成；用户明确触发的 Agent 动作通过受控桥接执行。
 6. Treat model output as untrusted：限制资源、表达式及动作权限；模型生成的代码不得直接访问宿主、凭据、文件系统或工具。
-7. Scope discipline：每次只推进明确目标。Phase 0 不擅自实现插件；最小闭环验证之前不扩展至编辑器、模板市场、版本管理等功能。
+7. Scope discipline：每次只推进明确目标。研究与实现分开，静态研究完成后仅在明确授权时开始最小验证；最小闭环验证之前不扩展至编辑器、模板市场、版本管理等功能。
 
 ## 文档约定
 

@@ -58,4 +58,8 @@ DSH 将能力说明传给现有模型；模型在正常 Markdown 中输出 openu
 
 ## 6. 验收入口
 
-完成 [最小技术验证计划](mvp-validation.md) 后再确定工程初始化与 API。有关选型证据见 [R000](../research/r000-technology-selection.md)。
+先进入 [最小技术验证计划](mvp-validation.md) 的依赖检查与最小原型，验证通过后再确定正式工程结构与 API。有关选型证据见 [R000](../research/r000-technology-selection.md)。
+
+## 7. 研究后的修订（2026-12-11）
+
+[R007 综合决策](../research/r007-architecture-decision.md) 汇总了 R000–R006。DSH 源码已明确同一 fence layer 的 chunk 更新契约；OpenUI Renderer 可接受累计全文。建议不重复实现 parser；不以内容 hash 作 React key。streaming 是文档级标志，宿主动作需额外 guard。首轮无 toolProvider、无自由 HTML/JS 或自动外联；安装遥测建议显式关闭。依赖版本与发布包实际兼容性尚未确认。状态仍为 Proposed（用户选择的方案 C 除外）。
