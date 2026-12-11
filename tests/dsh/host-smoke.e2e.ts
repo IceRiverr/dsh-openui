@@ -16,8 +16,10 @@ const model = 'fixed-program'
 const program = 'root = Col([Title("OpenUI host smoke"), Text("Rendered inside DSH")])'
 const overBudgetRoot = 'root = Col([Title("OpenUI source fallback")])'
 const overBudgetProgram = [overBudgetRoot, ...Array.from({ length: 128 }, (_, i) => `item${i} = 0`)].join('\n')
+const overBudgetRuntime = 'root = Col(@Each(rows, i, Col(@Each(rows, j, Text(i + j)))))\nrows = @Range(0, 40)'
 const reply = 'Before the widget.\n\n```openui\n' + program + '\n```\n\nAfter the widget.\n\n' +
-  '```openui\n' + overBudgetProgram + '\n```\n\n```text\nordinary code\n```'
+  '```openui\n' + overBudgetProgram + '\n```\n\n' +
+  '```openui\n' + overBudgetRuntime + '\n```\n\n```text\nordinary code\n```'
 class Adapter extends LlmAdapter {
   requests: GenerateOptions[] = []
   override async listModels(name: string) { return [{ provider: name, id: model, name: model }] }
@@ -58,6 +60,8 @@ it('renders admitted OpenUI, falls back for oversized programs, and restores sou
     await page.getByText('Before the widget.', { exact: true }).waitFor()
     await page.getByText('After the widget.', { exact: true }).waitFor()
     await page.locator('pre').filter({ hasText: overBudgetRoot }).waitFor()
+    await page.locator('pre').filter({ hasText: 'rows = @Range(0, 40)' }).waitFor()
+    expect(await fence.count()).toBe(1)
     expect(await page.getByRole('heading', { name: 'OpenUI source fallback', exact: true }).count()).toBe(0)
     await page.locator('pre').filter({hasText:'ordinary code'}).waitFor()
     await page.screenshot({ path: resolve(process.env.DSH_OPENUI_EVIDENCE_DIR ?? '.', 'm2-dsh.png'), fullPage: true })
@@ -69,6 +73,59 @@ it('renders admitted OpenUI, falls back for oversized programs, and restores sou
     await browser.close()
     await scaffold.close()
   }
+}, 120_000)
+
+it('filters the production task board locally and sends only the visible tasks to its own session', async () => {
+  const code = await readFile(join(process.env.DSH_OPENUI_FIXTURES_DIR!, 'native-task-board.oui'), 'utf8')
+  const adapter = new FollowUpAdapter('\x60\x60\x60openui\n' + code + '\x60\x60\x60')
+  const scaffold = await launchWebScaffold({ extraInstallAnchors: [join(process.env.DSH_OPENUI_PLUGIN_DIR!, 'package.json')] })
+  const browser = await chromium.launch()
+  try {
+    scaffold.ctx.effect(() => scaffold.ctx.llm.registerAdapter([provider], adapter), 'native task board adapter')
+    await scaffold.ctx.agentDefaultModel.saveSelection({ provider, model })
+    await scaffold.ctx.loader.create({ name: 'dsh-openui' })
+    const page = await newEnglishPage(browser)
+    await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
+    await connectFreshWorkspace(page, scaffold.workspaceCwd)
+    const input = page.locator('[data-composer-input]').first()
+    const first = scaffold.whenTurnSettled(60_000)
+    void first.catch(() => undefined)
+    await writeComposerDraft(page, input, 'Show the production task board.')
+    await input.press('Enter')
+    const sessionId = await first
+    const fence = page.locator('[data-dsh-openui-fence][data-openui-streaming="false"]').first()
+    const table = fence.getByRole('table')
+    await fence.getByText('Showing 3 tasks', { exact: true }).waitFor()
+    expect(await table.getByText('Export preview', { exact: true }).count()).toBe(1)
+    await fence.screenshot({ path: resolve(process.env.DSH_OPENUI_EVIDENCE_DIR ?? '.', 'dsh-task-board-all.png') })
+    await fence.getByRole('radio', { name: 'Blocked', exact: true }).click()
+    await fence.getByText('Showing 2 tasks', { exact: true }).waitFor()
+    expect(await table.getByText('Review color', { exact: true }).count()).toBe(1)
+    expect(await table.getByText('Polish subtitles', { exact: true }).count()).toBe(1)
+    expect(await table.getByText('Export preview', { exact: true }).count()).toBe(0)
+    expect(adapter.calls).toHaveLength(1)
+    await fence.screenshot({ path: resolve(process.env.DSH_OPENUI_EVIDENCE_DIR ?? '.', 'dsh-task-board-filtered.png') })
+
+    const explain = fence.getByRole('button', { name: 'Explain selection', exact: true })
+    const confirmation = fence.getByRole('region', { name: 'OpenUI follow-up confirmation' })
+    await explain.click()
+    await confirmation.waitFor()
+    const expected = '{"filter":"Blocked","tasks":["Review color","Polish subtitles"]}'
+    expect(await confirmation.locator('pre').textContent()).toContain(expected)
+    await fence.screenshot({ path: resolve(process.env.DSH_OPENUI_EVIDENCE_DIR ?? '.', 'dsh-task-board-confirm.png') })
+    await confirmation.getByRole('button', { name: 'Cancel', exact: true }).click()
+    await confirmation.waitFor({ state: 'detached' })
+    expect(adapter.calls).toHaveLength(1)
+
+    await explain.click()
+    const second = scaffold.whenTurnSettled(60_000)
+    void second.catch(() => undefined)
+    await confirmation.getByRole('button', { name: 'Send follow-up', exact: true }).click({ clickCount: 2 })
+    expect(await second).toBe(sessionId)
+    await page.getByText('FOLLOW_UP_RECEIVED', { exact: true }).waitFor()
+    expect(adapter.calls).toHaveLength(2)
+    expect(JSON.stringify(adapter.calls[1]?.messages)).toContain(JSON.stringify(expected).slice(1, -1))
+  } finally { await browser.close(); await scaffold.close() }
 }, 120_000)
 
 const streamPrefix = 'Before streaming.\n\n```openui\nroot = Col([title, body])\ntitle = Title("Streaming title")\n'

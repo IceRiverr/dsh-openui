@@ -20,6 +20,11 @@ const cases = [
     prompt: '请生成OpenUI三项可独立勾选的清单，初始均未勾选，名称Design、Implement、Verify。按钮名称Explain selection。用原生@ToAssistant，将当前选择作为第二个context参数（对象）提交给Agent：键为design、implement、verify，值为对应布尔值。后续收到确认消息时，用简短普通文本复述选中的项目，不调用工具。',
     expected: { design: true, implement: false, verify: true },
   },
+  {
+    id: 'task-board',
+    prompt: '用一个 OpenUI 围栏做 Production tasks 看板。固定数据按顺序是 Review color（Blocked）、Polish subtitles（Blocked）、Export preview（Done）。用绑定状态的 SegmentedControl 提供 All、Blocked、Done，默认 All。用 Table 显示筛选结果，并实时显示 Showing N tasks（N 为实际行数）。按钮 Explain selection 用原生 @ToAssistant 把当前筛选和表格中的任务名按原顺序作为 context 对象发送，键为 filter 和 tasks。收到确认消息后，只用普通文本复述实际收到的任务名。不要调用工具。',
+    expected: { filter: 'Blocked', tasks: ['Review color', 'Polish subtitles'] },
+  },
 ]
 const samples = cases.flatMap(c => [1, 2, 3].map(n => ({ ...c, name: c.id + '-' + n })))
 const delimiter = '\n\nSelected data (JSON):\n'
@@ -59,9 +64,21 @@ it.each(samples)('live follow-up: $name', async c => {
     const fence = page.locator('[data-dsh-openui-fence][data-openui-streaming="false"]').first()
     await fence.waitFor({ state: 'visible', timeout: 15_000 })
     if (c.id === 'volume') await fence.getByRole('slider', { name: 'Volume', exact: true }).press('End')
-    else {
+    else if (c.id === 'checklist') {
       await fence.getByRole('checkbox', { name: 'Design', exact: true }).click()
       await fence.getByRole('checkbox', { name: 'Verify', exact: true }).click()
+    } else {
+      const table = fence.getByRole('table')
+      await fence.getByText('Showing 3 tasks', { exact: true }).waitFor()
+      await table.getByText('Export preview', { exact: true }).waitFor()
+      await fence.getByRole('radio', { name: 'Blocked', exact: true }).click()
+      await fence.getByText('Showing 2 tasks', { exact: true }).waitFor()
+      await table.getByText('Review color', { exact: true }).waitFor()
+      await table.getByText('Polish subtitles', { exact: true }).waitFor()
+      expect(await table.getByText('Export preview', { exact: true }).count()).toBe(0)
+      expect(userTexts()).toHaveLength(1)
+      expect(assistantTexts()).toHaveLength(1)
+      await fence.screenshot({ path: join(evidence, c.name + '-filtered.png') })
     }
     const trigger = fence.getByRole('button', { name: 'Explain selection', exact: true })
     const confirmation = fence.getByRole('region', { name: 'OpenUI follow-up confirmation' })
@@ -90,9 +107,12 @@ it.each(samples)('live follow-up: $name', async c => {
     expect(replies).toHaveLength(2)
     expect(replies[1]?.trim().length).toBeGreaterThan(0)
     if (c.id === 'volume') expect(replies[1]).toContain('100')
-    else {
+    else if (c.id === 'checklist') {
       expect(replies[1]).toMatch(/Design|设计/i)
       expect(replies[1]).toMatch(/Verify|验收|验证/i)
+    } else {
+      expect(replies[1]).toMatch(/Review color/i)
+      expect(replies[1]).toMatch(/Polish subtitles/i)
     }
     expect(errors).toEqual([])
     await page.screenshot({ path: join(evidence, c.name + '-passed.png') })

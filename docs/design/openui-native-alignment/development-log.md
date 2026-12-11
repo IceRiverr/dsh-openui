@@ -27,3 +27,13 @@ Drawing and combined fixtures head `bf845b7` passed [lightweight CI](https://git
 Added version-checked budget hooks to the installed OpenUI parser, evaluator and React runtime. Lightweight cases exercise real React rendering with normal fixtures, computed lists, nested `@Each` in streaming and final frames, static reference expansion, wide `@Range` and `@Flatten`, sparse `@Bucket`, expensive `@MovingAvg` and rejected reactive state writes. The browser suite now includes the fallback, source replacement and click-time `@Set` behavior for the final acceptance run. See [security policy](security-policy.md) for the limits and remaining measurements.
 
 Local Node 24.24.0 passed a clean offline `npm ci` and the lightweight `npm run check` (27 tests, typecheck, compile, smoke and both builds). Browser, DSH host and live-model acceptance remain deferred.
+
+## Basic usability acceptance
+
+Added a production task board with three synthetic tasks. Filtering to Blocked updates the count and table without another model call. The confirmation shows the active filter and the two visible task names. Cancel sends nothing and a double-click on Send starts exactly one turn in the original session. Host replay also checks that a runtime-budget rejection returns the offending fence to source while a valid sibling still renders.
+
+- [Browser CI](https://github.com/IceRiverr/dsh-openui/actions/runs/48745397604) passed with 27 unit tests and seven Chromium scenarios, including the filtered board.
+- [DSH host integration](https://github.com/IceRiverr/dsh-openui/actions/runs/48745397553) passed seven scenarios on the pinned DSH Web 0.2.3-alpha.4 source build, including the task board and runtime fallback.
+- [Live generation baseline](https://github.com/IceRiverr/dsh-openui/actions/runs/48744969453) passed 15 scenarios on `b5883b1`. [Live follow-up](https://github.com/IceRiverr/dsh-openui/actions/runs/48745397468) passed all nine samples with DeepSeek V4 Flash, including three independently generated task boards. Each board sent only its two filtered tasks and the model named both in the reply.
+
+The acceptance branch changed CI triggers and added test coverage while exercising the runtime from `b5883b1`. Screenshots and recorded live outputs are attached to the relevant workflow runs. This checks the basic trial path on the pinned DSH version. The full component, theme, mobile and performance matrix remains open.
