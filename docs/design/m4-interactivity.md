@@ -1,6 +1,6 @@
 # M4 — 响应式本地交互
 
-状态：实现待验收。
+状态：Validated（2026-12-11）。
 
 ## 范围
 
@@ -15,3 +15,10 @@
 - 两套 CI 均通过后方可合并，记录实际运行证据。
 
 上游：[官方组件导出](https://github.com/thesysdev/openui/blob/1d57534909714a1006ad5614444a6bfb3532dc1d/packages/libraries/intelligent-ui/src/index.ts)、[Slider binding](https://github.com/thesysdev/openui/blob/1d57534909714a1006ad5614444a6bfb3532dc1d/packages/libraries/intelligent-ui/src/lib/Slider/index.tsx)、[Checkbox binding](https://github.com/thesysdev/openui/blob/1d57534909714a1006ad5614444a6bfb3532dc1d/packages/libraries/intelligent-ui/src/lib/Checkbox/index.tsx)。
+
+## 实际验收记录
+
+- PR [#7](https://github.com/IceRiverr/dsh-openui/pull/7)，head `fed1fc30d22fa3db5b34a94ce69ad9c06cf3fe2d`：[标准 CI](https://github.com/IceRiverr/dsh-openui/actions/runs/48720205869)、[真实宿主 CI](https://github.com/IceRiverr/dsh-openui/actions/runs/48720205913) 均成功。
+- 合并提交 `c2f946d39f167e85d1ba99116cd3aeabc97d4db2`：[main CI](https://github.com/IceRiverr/dsh-openui/actions/runs/48723390721)、[main DSH host](https://github.com/IceRiverr/dsh-openui/actions/runs/48723390704) 均成功。
+- 共享 fixture 验证计数、滑块、清单、reset、源程序更新后的状态保持，以及真实宿主两个围栏的隔离；adapter.calls 为 1。浏览器 fixture 无意外外部请求或 pageerror。
+- 宿主使用固定 DSH commit `da0d9842537f4ce472691d53ad9467eaa5a0b0a8`，模型输出由测试 adapter 提供，不代表在线模型生成能力。打包体积尚未在本次收尾中测量；Agent 动作、持久化与真实模型测试不在 M4 验收范围。
