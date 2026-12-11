@@ -7,8 +7,8 @@ import { RendererView } from "../src/client/RendererView.js";
 import "./style.css";
 
 const streamFrames = [
-  'root = Stack([title, body])\\ntitle = Title("Streaming title")\\n',
-  'root = Stack([title, body])\\ntitle = Title("Streaming title")\\nbody = Text("Streaming body")\\n',
+  'root = Stack([title, body])\ntitle = Title("Streaming title")\n',
+  'root = Stack([title, body])\ntitle = Title("Streaming title")\nbody = Text("Streaming body")\n',
 ];
 
 function App() {
