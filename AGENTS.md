@@ -28,4 +28,4 @@ dsh-openui 是独立的 DeepSeek Harness Generative UI 插件，采用 OpenUI �
 
 ## 分支与自主合并
 
-遵守 [开发工作流](docs/development/development-workflow.md)。每个增量从最新已验证的 main 建立短生命周期分支；通过当前 PR 的全部适用验收后默认 Squash and Merge，核验主干再开展下一增量。项目所有者已授权对任务范围内的普通功能、修复、测试、CI 和文档改进自主合并。未通过验证、核心架构或产品方向变化、破坏性协议修改及正式发布不在此自主授权范围内。
+遵守 [开发工作流](docs/development/development-workflow.md)。每个增量从最新已验证的 main 建立短生命周期分支；通过当前 PR 的全部适用验收后默认 Create a merge commit（普通合并），保留分支提交及集成关系；不例行 Squash，不重写已合入主干的历史。核验主干再开展下一增量。项目所有者已授权对任务范围内的普通功能、修复、测试、CI 和文档改进自主合并。未通过验证、核心架构或产品方向变化、破坏性协议修改及正式发布不在此自主授权范围内。
