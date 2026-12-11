@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   check:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 12
     env:
       OPENUI_TELEMETRY_DISABLED: "1"
@@ -31,10 +31,7 @@ jobs:
           npm view @openuidev/intelligent-ui-library version license peerDependencies exports --json
       - name: Install dependencies
         run: |
-          npm install --no-audit --no-fund
-          echo M1_LOCK_BEGIN
-          sed 's/^/M1_LOCK_LINE /' package-lock.json
-          echo M1_LOCK_END
+          npm ci --no-audit --no-fund
           npm ls --depth=0
       - name: Preserve generated lockfile
         uses: actions/upload-artifact@v4
@@ -52,6 +49,10 @@ jobs:
         run: npm run smoke
       - name: Build playground
         run: npm run build:playground
+      - uses: actions/upload-artifact@v4
+        with:
+          name: playground-build
+          path: playground-dist/
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
       - name: Browser tests
