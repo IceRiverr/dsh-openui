@@ -22,3 +22,19 @@ test("renders real minimal and official components without external requests", a
   expect(external).toEqual([]);
   expect(errors).toEqual([]);
 });
+
+test("replays an incremental forward reference and retains the first rendered heading", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Replay stream" }).click();
+  const preview = page.getByRole("region", { name: "Preview" });
+  const title = preview.getByRole("heading", { name: "Streaming title" });
+  await expect(title).toBeVisible();
+  await expect(preview.getByText("Streaming body", { exact: true })).toHaveCount(0);
+  await title.evaluate(el => el.setAttribute("data-retained", "yes"));
+  await page.getByRole("button", { name: "Append chunk" }).click();
+  await expect(preview.getByText("Streaming body", { exact: true })).toBeVisible();
+  await expect(title).toHaveAttribute("data-retained", "yes");
+  await page.getByRole("button", { name: "Finish stream" }).click();
+  await expect(page.getByText("Diagnostics: 0 errors")).toBeVisible();
+  await expect(title).toHaveAttribute("data-retained", "yes");
+});
