@@ -32,7 +32,7 @@
 
 ## Local verification
 
-`npm run typecheck`, 29 unit tests, `npm run build:plugin`, `npm run verify:plugin` and the seven Chromium tests pass. A one-off Chromium harness loaded the actual `dist/plugin/client.js` through a 0.2.2-shaped `{ id, factory }` registration (no `meta`, no `canInsertReferences`), materialized it with real React, injected and cleaned up 1,458,816 characters of CSS, and completed a follow-up through `beginSubmission`/`prompt`. That harness is verification evidence, not a committed test.
+`npm run typecheck`, 32 unit tests, `npm run build:plugin`, `npm run verify:plugin` and the seven Chromium tests pass. A one-off Chromium harness loaded the actual `dist/plugin/client.js` through a 0.2.2-shaped `{ id, factory }` registration (no `meta`, no `canInsertReferences`), materialized it with real React, injected and cleaned up 1,458,816 characters of CSS, and completed a follow-up through `beginSubmission`/`prompt`. That harness is verification evidence, not a committed test.
 
 ## Residual work
 

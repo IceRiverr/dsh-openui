@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect, useMemo, useSyncExternalStore, type ReactNode, type SyntheticEvent } from "react";
 import { ThemeProvider } from "@openuidev/intelligent-ui-library";
 import type { ParseResult } from "@openuidev/react-lang";
+import { createPortal } from "react-dom";
 import { RendererBoundary, RendererView } from "./RendererView.js";
 import { nativeLibrary } from "../library/native.js";
 import { proposeFollowUp, type FollowUp, type SubmitFollowUp } from "./action-bridge.js";
@@ -25,11 +26,21 @@ function ActiveFence({ code, streaming, children, submitFollowUp, themeSource = 
   const [status, setStatus] = useState("");
   const pending = useRef(false);
   const alive = useRef(true);
+  const confirmRef = useRef<HTMLButtonElement>(null);
   /** The last captured gesture was a real user input, not a scripted click. */
   const trustedGesture = useRef(false);
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
   useEffect(() => { setProposal(null); }, [code, streaming]);
   const current = !streaming && proposal?.source === code ? proposal : null;
+  useEffect(() => {
+    if (!current) return;
+    confirmRef.current?.focus();
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setProposal(null);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [current]);
   const hasRoot = Boolean(parse?.result?.root || parse?.result?.rootExpression);
   const showFallback = !streaming && parse !== null && !hasRoot;
   // React capture handlers also cover controls portaled outside this DOM subtree.
@@ -78,15 +89,24 @@ function ActiveFence({ code, streaming, children, submitFollowUp, themeSource = 
           setProposal({ ...next, source: code });
         }}/></ThemeProvider>
     </div>
-    {current && !showFallback && <section aria-label="OpenUI follow-up confirmation">
-      <p>Review before sending — nothing has been sent yet.</p>
-      <pre style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{current.preview}</pre>
-      <button type="button" onClick={event => {
-        if (!event.nativeEvent.isTrusted || pending.current || !submitFollowUp || streaming) return;
-        void send(current.message, false);
-      }}>Confirm and send</button>
-      <button type="button" onClick={() => setProposal(null)}>Cancel</button>
-    </section>}
+    {current && !showFallback && typeof document !== "undefined" && createPortal(<div role="presentation"
+      onClick={() => setProposal(null)}
+      style={{ position: "fixed", inset: 0, zIndex: 1000, display: "flex", alignItems: "center", justifyContent: "center", padding: 24, background: "rgba(15, 23, 42, 0.45)" }}>
+      <section role="dialog" aria-modal="true" aria-labelledby="dsh-openui-confirm-title"
+        onClick={event => event.stopPropagation()}
+        style={{ width: "100%", maxWidth: 560, maxHeight: "75vh", overflow: "auto", padding: 16, borderRadius: 12, background: "Canvas", color: "CanvasText", border: "1px solid rgba(128, 128, 128, 0.45)", boxShadow: "0 16px 48px rgba(0, 0, 0, 0.3)" }}>
+        <h2 id="dsh-openui-confirm-title" style={{ margin: 0, fontSize: 16 }}>Review before sending</h2>
+        <p style={{ margin: "4px 0 12px", fontSize: 13, opacity: 0.75 }}>Nothing has been sent yet. This message will be added as your user message.</p>
+        <pre style={{ margin: 0, padding: 8, borderRadius: 8, background: "rgba(127, 127, 127, 0.1)", fontSize: 12, lineHeight: 1.5, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{current.preview}</pre>
+        <div style={{ display: "flex", gap: 8, justifyContent: "flex-end", marginTop: 12 }}>
+          <button type="button" onClick={() => setProposal(null)}>Cancel</button>
+          <button ref={confirmRef} type="button" style={{ fontWeight: 600 }} onClick={event => {
+            if (!event.nativeEvent.isTrusted || pending.current || !submitFollowUp || streaming) return;
+            void send(current.message, false);
+          }}>Confirm and send</button>
+        </div>
+      </section>
+    </div>, document.body)}
     {status && <p role="status">{status}</p>}
     {streaming && !hasRoot && <p role="status">Preparing interface…</p>}
     {showFallback && children}

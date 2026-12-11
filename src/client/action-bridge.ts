@@ -1,4 +1,4 @@
-import { isTrustedQuickActionPrompt } from "../library/quick-actions.js";
+import { trustedQuickAction } from "../library/quick-actions.js";
 
 /**
  * Model output can propose a message, never submit it by itself. A host-owned
@@ -62,10 +62,11 @@ export function proposeFollowUp(event: unknown): FollowUp | null {
   let body = text;
   if (context !== undefined) body += "\n\nSelected data (JSON):\n" + JSON.stringify(context);
   if (fields && Object.keys(fields).length) body += "\n\nForm fields (JSON):\n" + JSON.stringify(fields);
-  // A trusted prompt carries no model-authored context or form payload; its
-  // text must exactly match the host catalog. Any mismatch needs confirmation.
-  if (context === undefined && name === undefined && isTrustedQuickActionPrompt(text)) {
-    return { message: text, preview: text, trusted: true };
+  // A trusted action must match the host catalog exactly and carry only the
+  // context keys/values the catalog permits. Anything else needs confirmation.
+  const action = name === undefined ? trustedQuickAction(text, context) : undefined;
+  if (action !== undefined && body.length <= 4096) {
+    return { message: body, preview: body, trusted: true };
   }
   const message = "OpenUI follow-up (user confirmed):\n" + body;
   return message.length <= 4096 ? { message, preview: body, trusted: false } : null;

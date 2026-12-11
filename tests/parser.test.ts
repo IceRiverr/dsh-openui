@@ -69,6 +69,7 @@ describe("M5 generation contract", () => {
     expect(prompt).toContain("## Host quick actions");
     for (const action of quickActions) expect(prompt).toContain(action.prompt);
     expect(new Set(quickActions.map(action => action.prompt)).size).toBe(quickActions.length);
+    expect(prompt).toContain("context: { head ∈");
   });
 });
 
@@ -94,6 +95,27 @@ describe("M6 follow-up admission", () => {
       type: "continue_conversation", humanFriendlyMessage: action.prompt, params: {}, formName: "contact", formState,
     })?.trusted).toBe(false);
     expect(proposeFollowUp({ type: "continue_conversation", humanFriendlyMessage: action.prompt + " extra", params: {} })?.trusted).toBe(false);
+  });
+  it("one-click sends only the catalog's allowed context shape", () => {
+    const action = quickActions.find(candidate => candidate.id === "explain-attention")!;
+    const context = { head: "H1", temperature: "Balanced", query: "sat" };
+    const trusted = proposeFollowUp({ type: "continue_conversation", humanFriendlyMessage: action.prompt, params: { context } });
+    expect(trusted?.trusted).toBe(true);
+    expect(trusted?.message).toContain(action.prompt);
+    expect(trusted?.message).toContain('{"head":"H1","temperature":"Balanced","query":"sat"}');
+    expect(trusted?.message).not.toContain("OpenUI follow-up");
+    for (const invalid of [
+      { head: "H3", temperature: "Balanced", query: "sat" },
+      { head: "H1", temperature: "Balanced" },
+      { head: "H1", temperature: "Balanced", query: "sat", extra: true },
+      { head: "H1", temperature: "Balanced", query: 7 },
+    ]) {
+      expect(proposeFollowUp({ type: "continue_conversation", humanFriendlyMessage: action.prompt, params: { context: invalid } })?.trusted).toBe(false);
+    }
+    const noContext = quickActions.find(candidate => candidate.id === "agent-loop")!;
+    expect(proposeFollowUp({
+      type: "continue_conversation", humanFriendlyMessage: noContext.prompt, params: { context: { extra: true } },
+    })?.trusted).toBe(false);
   });
   it("uses only the named form and ignores unrelated or whole-store state", () => {
     const field = { value: "Alice", componentType: undefined };

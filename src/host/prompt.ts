@@ -17,8 +17,15 @@ const actionPolicy = [
 ].join("\n\n");
 const quickActionPolicy = [
   "## Host quick actions",
-  "The following prompts are host-owned. When the user asks for the demo catalog or to try one of these demos, render one Button per action with the exact prompt text inside @ToAssistant. A user click sends that exact prompt immediately as a user message; never add context or place it inside a Form. Do not invent trusted prompts; every other conversation action still needs host confirmation.",
-  ...quickActions.map(action => `- ${action.label} — ${action.description}: @ToAssistant(${JSON.stringify(action.prompt)})`),
+  "The following prompts are host-owned. When the user asks for the demo catalog or to try one of these demos, render one Button per action with the exact prompt text inside @ToAssistant. For an action with a context schema, include exactly the listed keys and allowed values; actions without a schema must omit context. A user click sends the prompt immediately as a user message; never add other context or place it inside a Form. Do not invent trusted prompts; every other conversation action still needs host confirmation.",
+  ...quickActions.map(action => {
+    const line = `- ${action.label} — ${action.description}: @ToAssistant(${JSON.stringify(action.prompt)})`;
+    if (action.context === undefined) return line;
+    const context = Object.entries(action.context)
+      .map(([key, values]) => `${key} ∈ [${values.map(value => JSON.stringify(value)).join(", ")}]`)
+      .join("; ");
+    return `${line}\n  context: { ${context} }`;
+  }),
 ].join("\n");
 export function buildOpenUIPrompt(): string {
   const generated = nativeLibrary.prompt({
