@@ -78,6 +78,8 @@ OpenUI 官方文档的默认库是 `openuiLibrary`（`Stack` 根）与 `openuiCh
 
 `unknown-component` 只进入 `meta.errors`，生产 fence 不展示这些错误；根组件存在时也不会走源码回退。用户看到的是空白卡片。这是比“名称不一致”更危险的失败模式：模型和用户都得不到修正信号。
 
+后续修复：`RendererView` 现在展示可关闭的 `Interface diagnostics` 诊断条；超限/格式拒绝由 `OpenUIFence` 显示原因并把源码折叠到 `Show source`。见第 6 节第 2 条。
+
 ### F4 位置参数与 `null` 占位
 
 `Text(text, size?, color?, weight?)` 的第三个参数是 `color`，不是 `weight`。正确写法是 `Text("…", "lg", null, "semibold")`。当前 schema 不会阻止把 weight 写进 color 槽，只会生成非法 CSS 值。需要在 prompt 示例与校验反馈中明确。
@@ -101,7 +103,7 @@ OpenUI 官方文档的默认库是 `openuiLibrary`（`Stack` 根）与 `openuiCh
 ## 6. 建议
 
 1. **保持单一目录**：继续以 `intelligent-ui-library` 为唯一词汇表，不为 `TextContent`/`Stack`/`BarChart` 增加别名；在 prompt 中明确“清单之外的名字未注册且会被丢弃”（已加入 `src/host/prompt.ts`）。
-2. **让失败可见**：在 fence 内增加一个受控的诊断条，列出被丢弃的组件名与数量（不展示完整 parser 内部信息），避免空白卡片。此项需要单独的 UX/安全评审，本次未实现。
+2. **让失败可见（已实现）**：`RendererView` 在最终帧显示可关闭的诊断条，列出被丢弃的组件名、数量、错误码与未解析引用，不展示程序文本；`OpenUIFence` 对预算/格式拒绝显示致命提示，源码折叠在 `Show source` 中，`programLimitIssue` 给出具体原因。尚未实现“简化渲染”，超限仍不渲染主界面。
 3. **补一个状态机范式示例**：当前 prompt 只有计数器示例，未展示 `Action([...])`、数组状态、`List(..., "bullet", true)`、`Chart` 组合。建议加入一个短 FSM 示例，减少模型自创写法。
 4. **记录约束**：`Text` 的 `null` 占位、Color 自由字符串、`List` timeline、Chart ASCII series key 应进入 prompt 的 additionalRules 或组件 notes。
 5. **自定义图形走库扩展**：确需 `StateGraph` 时，在宿主侧注册组件并走现有安全评审，不引入模型可执行代码。

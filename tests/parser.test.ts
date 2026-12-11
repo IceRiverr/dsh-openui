@@ -162,7 +162,8 @@ import { readFileSync } from "node:fs";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { OpenUIFence } from "../src/client/fence.js";
-import { programFitsLimits, programLimits } from "../src/program-limits.js";
+import { programFitsLimits, programLimits, programLimitIssue } from "../src/program-limits.js";
+import { diagnosticLabel, summarizeParseResult } from "../src/client/diagnostics.js";
 
 describe("program admission", () => {
   it("admits ordinary fixtures and incomplete streaming statements", () => {
@@ -189,15 +190,45 @@ describe("program admission", () => {
     expect(programFitsLimits(`v = [${longList}]`)).toBe(false);
   });
 
-  it("uses the DSH source fallback for rejected input even during streaming", () => {
+  it("keeps the DSH source fallback for rejected input and explains why", () => {
     const source = 'root = Col([Title("A")])';
     for (const code of [source.padEnd(programLimits.characters + 1), "```openui\n" + source + "\n```", "]]>openui:content\n" + source]) {
       for (const streaming of [true, false]) {
         const rendered = renderToStaticMarkup(createElement(OpenUIFence, { code, streaming },
           createElement("pre", null, "DSH source fallback")));
-        expect(rendered).toBe("<pre>DSH source fallback</pre>");
+        expect(rendered).toContain("<pre>DSH source fallback</pre>");
+        if (streaming) expect(rendered).not.toContain("was not rendered");
+        else {
+          expect(rendered).toContain("This interface was not rendered");
+          expect(rendered).toContain("Show source");
+        }
       }
     }
+  });
+});
+
+describe("interface diagnostics", () => {
+  it("summarizes dropped components without exposing the program", () => {
+    const result = createParser(nativeLibrary.toJSONSchema(), "Col")
+      .parse('root = Card([TextContent("a"), TextContent("b"), Stack([], "row")])');
+    const summary = summarizeParseResult(result);
+    expect(summary.total).toBe(3);
+    expect(summary.codes).toEqual([{ code: "unknown-component", count: 3 }]);
+    expect(summary.components).toEqual(["TextContent", "Stack"]);
+    expect(diagnosticLabel("unknown-component")).toContain("not registered");
+  });
+
+  it("is empty without a parse result", () => {
+    expect(summarizeParseResult(null)).toEqual({ total: 0, codes: [], components: [], unresolved: [] });
+  });
+
+  it("reports the first admission limit the source exceeds", () => {
+    const title = 'root = Col([Title("A")])';
+    expect(programLimitIssue(title)).toBeNull();
+    expect(programLimitIssue(title.padEnd(programLimits.characters + 1))).toBe("characters");
+    expect(programLimitIssue("```openui\n" + title + "\n```")).toBe("format");
+    expect(programLimitIssue(Array.from({ length: programLimits.statements + 1 }, (_, i) => `v${i} = 0`).join("\n"))).toBe("statements");
+    expect(programLimitIssue(`v = [${Array.from({ length: 400 }, (_, i) => i).join(",")}]`)).toBe("statement-tokens");
   });
 });
 
