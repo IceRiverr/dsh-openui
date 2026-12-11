@@ -1,0 +1,10 @@
+# Design Index / 设计索引
+
+本目录记录项目设计，不代替实际源码与实验。
+
+| 文档 | 状态 |
+| --- | --- |
+| [architecture.md](architecture.md) | Proposed；方案 C 的方向已选定，具体接口待验证 |
+| [mvp-validation.md](mvp-validation.md) | Proposed |
+
+状态定义：Proposed（待验证或确认）、Accepted（已确认）、Superseded（被后续决策替代）。修改长期决策时说明证据、取舍和影响。研究证据参见 [research](../research/README.md)。
