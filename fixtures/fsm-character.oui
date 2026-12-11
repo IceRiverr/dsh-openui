@@ -1,0 +1,32 @@
+root = Col([Title("Character FSM", "lg"), intro, machine, rules])
+intro = Text("一个带非法转换保护的角色状态机：所有转换都由响应式表达式计算目标状态。", "sm", "muted")
+machine = Card([currentState, stateNodes, controls, Divider(), historyTitle, historyBlock, reset], "outline", 3, 4)
+$current = "Idle"
+$events = []
+currentState = Text("当前状态：" + $current, "lg", null, "semibold")
+stateNodes = Row([idleNode, runNode, attackNode, hitNode, deadNode], 2, "start", "start", true)
+idleNode = Text($current == "Idle" ? "● Idle" : "○ Idle", "md", $current == "Idle" ? "ink" : "muted", $current == "Idle" ? "semibold" : "medium")
+runNode = Text($current == "Run" ? "● Run" : "○ Run", "md", $current == "Run" ? "ink" : "muted", $current == "Run" ? "semibold" : "medium")
+attackNode = Text($current == "Attack" ? "● Attack" : "○ Attack", "md", $current == "Attack" ? "ink" : "muted", $current == "Attack" ? "semibold" : "medium")
+hitNode = Text($current == "Hit" ? "● Hit" : "○ Hit", "md", $current == "Hit" ? "ink" : "muted", $current == "Hit" ? "semibold" : "medium")
+deadNode = Text($current == "Dead" ? "● Dead" : "○ Dead", "md", $current == "Dead" ? "danger" : "muted", $current == "Dead" ? "semibold" : "medium")
+moveNext = $current == "Idle" ? "Run" : $current
+stopNext = $current == "Run" ? "Idle" : $current
+attackNext = ($current == "Idle" || $current == "Run") ? "Attack" : $current
+damageNext = $current == "Dead" ? "Dead" : "Hit"
+finishNext = ($current == "Attack" || $current == "Hit") ? "Idle" : $current
+controls = Row([moveBtn, stopBtn, attackBtn, damageBtn, finishBtn, killBtn], 2, "start", "start", true)
+moveBtn = Button("移动", Action([@Set($events, @Append($events, $current + " → Move → " + moveNext)), @Set($current, moveNext)]), "outline")
+stopBtn = Button("停止", Action([@Set($events, @Append($events, $current + " → Stop → " + stopNext)), @Set($current, stopNext)]), "outline")
+attackBtn = Button("攻击", Action([@Set($events, @Append($events, $current + " → Attack → " + attackNext)), @Set($current, attackNext)]), "outline")
+damageBtn = Button("受击", Action([@Set($events, @Append($events, $current + " → Damage → " + damageNext)), @Set($current, damageNext)]), "outline")
+finishBtn = Button("动作结束", Action([@Set($events, @Append($events, $current + " → Finish → " + finishNext)), @Set($current, finishNext)]), "outline")
+killBtn = Button("致命伤害", Action([@Set($events, @Append($events, $current + " → Kill → Dead")), @Set($current, "Dead")]), "solid", "danger")
+historyTitle = Label("事件历史")
+historyBlock = @Count($events) == 0 ? emptyHistory : history
+emptyHistory = Text("还没有事件", "sm", "muted")
+history = List($events, "bullet", true)
+reset = Button("重置", @Reset($current, $events), "soft", "primary")
+rules = Table(["当前状态", "事件", "目标状态"], [["Idle", "Move", "Run"], ["Run", "Stop", "Idle"], ["Idle / Run", "Attack", "Attack"], ["Attack / Hit", "Finish", "Idle"], ["任意（非 Dead）", "Damage", "Hit"], ["任意", "Kill", "Dead"]])
+
+

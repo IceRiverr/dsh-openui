@@ -1,0 +1,20 @@
+root = Col([Title("State Explosion Simulator", "lg"), intro, dimensions, metrics, chart, table, reset])
+intro = Text("调整四个维度的取值，观察组合状态空间与局部状态空间的变化。", "sm", "muted")
+$movement = 4
+$weapon = 3
+$health = 3
+$stance = 2
+flat = $movement * $weapon * $health * $stance
+local = $movement + $weapon + $health + $stance
+dimensions = Grid([movementSlider, weaponSlider, healthSlider, stanceSlider], 2, 260, 2)
+movementSlider = Slider($movement, 1, 10, 1, "移动状态")
+weaponSlider = Slider($weapon, 1, 10, 1, "武器状态")
+healthSlider = Slider($health, 1, 10, 1, "生命状态")
+stanceSlider = Slider($stance, 1, 10, 1, "姿态状态")
+metrics = Grid([flatCard, localCard], 2, 160, 2)
+flatCard = Card([Caption("组合状态数"), Title("" + flat, "2xl"), Caption($movement + " × " + $weapon + " × " + $health + " × " + $stance)], "soft")
+localCard = Card([Caption("局部状态数"), Title("" + local, "2xl"), Caption($movement + " + " + $weapon + " + " + $health + " + " + $stance)], "soft")
+chart = Chart("bar", [{label: "组合状态", count: flat}, {label: "局部状态", count: local}], "label", ["count"])
+table = Table(["维度", "数量"], [["移动", $movement], ["武器", $weapon], ["生命", $health], ["姿态", $stance]])
+reset = Button("重置参数", @Reset($movement, $weapon, $health, $stance), "outline")
+
