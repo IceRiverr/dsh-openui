@@ -1,0 +1,65 @@
+name: OpenUI live DeepSeek cache check
+on:
+  push:
+    branches: ["experiment/openui-cache-check-20261211"]
+    paths:
+      - ".github/workflows/openui-cache-check.yml"
+      - "tests/dsh/cache-check.e2e.ts"
+permissions:
+  contents: read
+jobs:
+  host:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      OPENUI_TELEMETRY_DISABLED: "1"
+      DO_NOT_TRACK: "1"
+      DSH_SNAPSHOT: record
+      DSH_OPENUI_PLUGIN_DIR: ${{ github.workspace }}/dist/plugin
+      DSH_OPENUI_EVIDENCE_DIR: ${{ github.workspace }}/host-evidence
+      DSH_OPENUI_FIXTURES_DIR: ${{ github.workspace }}/fixtures
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24.22.3"
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build:plugin
+      - uses: actions/checkout@v4
+        with:
+          repository: deepseek-ai/deepseek-harness
+          ref: da0d9842537f4ce472691d53ad9467eaa5a0b0a8
+          path: upstream-dsh
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.28.5
+          run_install: false
+      - name: Install pinned DSH source dependencies
+        working-directory: upstream-dsh
+        run: pnpm install --frozen-lockfile
+      - name: Build real DSH artifacts
+        working-directory: upstream-dsh
+        run: pnpm run build:artifacts
+      - name: Install upstream Chromium
+        working-directory: upstream-dsh
+        run: pnpm --filter @deepseek-ai/dsh-web-frontend exec playwright install --with-deps chromium
+      - name: Measure live DeepSeek cache usage and request prefixes
+        env:
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+          DSH_OPENUI_LIVE_MODEL: ${{ vars.DEEPSEEK_MODEL }}
+        run: |
+          mkdir -p host-evidence
+          if [ -z "$DEEPSEEK_API_KEY" ]; then echo "::error::Missing DEEPSEEK_API_KEY repository Actions secret"; exit 1; fi
+          cp tests/dsh/cache-check.e2e.ts upstream-dsh/apps/web/tests/dsh-openui-cache-check.e2e.ts
+          cd upstream-dsh
+          pnpm exec vitest run --config vitest.web.config.ts --project=web apps/web/tests/dsh-openui-cache-check.e2e.ts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: openui-cache-metrics
+          path: host-evidence/
+          if-no-files-found: warn
