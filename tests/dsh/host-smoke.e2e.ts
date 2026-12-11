@@ -208,11 +208,12 @@ it('keeps counter, slider and checklist local, isolates two real fences and rese
 
 class FollowUpAdapter extends LlmAdapter {
   calls: GenerateOptions[] = []
+  constructor(private readonly firstAnswer?: string) { super() }
   override async listModels(name: string) { return [{ provider: name, id: model, name: model }] }
   override async *stream(options: GenerateOptions): AsyncIterable<StreamChunk> {
     this.calls.push(options)
     const answer = this.calls.length === 1
-      ? '\x60\x60\x60openui\nroot = Col([Title("Choose a volume"), slider, send])\n$volume = 40\nslider = Slider($volume, 0, 100, 1, "Volume", "%")\nsend = Button("Explain selection", @ToAssistant("Explain volume", $volume))\n\x60\x60\x60'
+      ? (this.firstAnswer ?? '\x60\x60\x60openui\nroot = Col([Title("Choose a volume"), slider, send])\n$volume = 40\nslider = Slider($volume, 0, 100, 1, "Volume", "%")\nsend = Button("Explain selection", @ToAssistant("Explain volume", $volume))\n\x60\x60\x60')
       : 'FOLLOW_UP_RECEIVED'
     yield { type: 'block-start', index: 0, blockType: 'text' }
     yield { type: 'text-delta', index: 0, text: answer }
@@ -320,5 +321,49 @@ it('switches between real session scopes and reopens history without automatic f
     expect(JSON.stringify(adapter.calls[2]?.messages)).toContain('Selected data (JSON)')
     expect(JSON.stringify(adapter.calls[2]?.messages)).toContain('100')
     await page.screenshot({ path: resolve(process.env.DSH_OPENUI_EVIDENCE_DIR ?? '.', 'm6-history-followup.png') })
+  } finally { await browser.close(); await scaffold.close() }
+}, 120_000)
+
+
+it('validates official Form and submits only native context and the named form fields', async () => {
+  const code = await readFile(join(process.env.DSH_OPENUI_FIXTURES_DIR!, 'native-form.oui'), 'utf8')
+  const adapter = new FollowUpAdapter('\x60\x60\x60openui\n' + code + '\x60\x60\x60')
+  const scaffold = await launchWebScaffold({ extraInstallAnchors: [join(process.env.DSH_OPENUI_PLUGIN_DIR!, 'package.json')] })
+  const browser = await chromium.launch()
+  try {
+    scaffold.ctx.effect(() => scaffold.ctx.llm.registerAdapter([provider], adapter), 'native form adapter')
+    await scaffold.ctx.agentDefaultModel.saveSelection({ provider, model })
+    await scaffold.ctx.loader.create({ name: 'dsh-openui' })
+    const page = await newEnglishPage(browser)
+    await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
+    await connectFreshWorkspace(page, scaffold.workspaceCwd)
+    const input = page.locator('[data-composer-input]').first()
+    const first = scaffold.whenTurnSettled(60_000)
+    void first.catch(() => undefined)
+    await writeComposerDraft(page, input, 'Show the native form.')
+    await input.press('Enter')
+    const id = await first
+    const fence = page.locator('[data-dsh-openui-fence][data-openui-streaming="false"]').first()
+    const submit = fence.getByRole('button', { name: 'Submit form', exact: true })
+    await submit.click()
+    await fence.getByRole('alert').first().waitFor()
+    expect(await fence.getByRole('button', { name: 'Send follow-up' }).count()).toBe(0)
+    expect(adapter.calls).toHaveLength(1)
+    await fence.getByRole('textbox', { name: /Name/ }).fill('Alice')
+    await fence.getByRole('textbox', { name: /Note/ }).fill('Synthetic note')
+    await submit.click()
+    const confirm = fence.getByRole('region', { name: 'OpenUI follow-up confirmation' })
+    await confirm.waitFor()
+    const message = await confirm.locator('pre').textContent()
+    expect(message).toContain('{"name":"Alice"}')
+    expect(message).toContain('{"noteInput":"Synthetic note"}')
+    expect(message).not.toContain('UNRELATED_FIXTURE_VALUE')
+    await page.screenshot({ path: resolve(process.env.DSH_OPENUI_EVIDENCE_DIR ?? '.', 'native-form-confirm.png'), fullPage: true })
+    const second = scaffold.whenTurnSettled(60_000)
+    void second.catch(() => undefined)
+    await confirm.getByRole('button', { name: 'Send follow-up' }).click()
+    expect(await second).toBe(id)
+    expect(adapter.calls).toHaveLength(2)
+    await page.getByText('FOLLOW_UP_RECEIVED', { exact: true }).waitFor()
   } finally { await browser.close(); await scaffold.close() }
 }, 120_000)

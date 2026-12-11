@@ -1,0 +1,3 @@
+root = Col([Title("Drawing"), Slider($position, 20, 100, 1, "Position"), drawing])
+$position = 20
+drawing = Svg([Rect(5, 5, 190, 110, "none", "muted", 1), Line(10, 60, 190, 60), Circle($position, 60, 8, "info"), Ellipse(150, 25, 12, 6, "warning"), Path("M 10 95 L 40 75 L 65 95", "none", "success"), Polygon("120,75 135,95 150,75", "purple"), Polyline("160,75 175,95 190,75", "none", "ink"), G([SvgText("Motion", 20, 22, 12)], "translate(8 0)")], "0 0 200 120", "Motion diagram")

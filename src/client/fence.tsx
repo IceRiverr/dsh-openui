@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useSyncExternalStore, type ReactNode } from "react";
+import { useState, useRef, useEffect, useSyncExternalStore, type ReactNode, type SyntheticEvent } from "react";
 import { ThemeProvider } from "@openuidev/intelligent-ui-library";
 import type { ParseResult } from "@openuidev/react-lang";
 import { RendererView } from "./RendererView.js";
@@ -29,8 +29,19 @@ function ActiveFence({ code, streaming, children, submitFollowUp, themeSource = 
   const current = !streaming && proposal?.source === code ? proposal : null;
   const hasRoot = Boolean(parse?.result?.root || parse?.result?.rootExpression);
   const showFallback = !streaming && parse !== null && !hasRoot;
+  // React capture handlers also cover controls portaled outside this DOM subtree.
+  // Keep the original document-level streaming guard without closing or copying
+  // upstream popovers. Native links require a trusted gesture, not a model action.
+  const guard = (event: SyntheticEvent) => {
+    const target = event.target;
+    const link = target instanceof Element && target.closest("a[href]");
+    if (streaming || (link && !event.nativeEvent.isTrusted)) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+  };
   return <div data-dsh-openui-fence="" data-openui-streaming={String(streaming)} aria-busy={streaming}>
-    <div inert={streaming} hidden={showFallback}>
+    <div inert={streaming} hidden={showFallback} onClickCapture={guard} onAuxClickCapture={guard} onKeyDownCapture={guard} onPointerDownCapture={guard}>
       <ThemeProvider mode={mode}><RendererView source={code} library={nativeLibrary} streaming={streaming}
         onParseResult={result => setParse({ result })}
         onAction={event => {

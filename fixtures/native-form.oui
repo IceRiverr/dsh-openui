@@ -1,0 +1,8 @@
+root = Col([Title("Review form"), contactForm, outside])
+$name = ""
+$unrelated = "UNRELATED_FIXTURE_VALUE"
+contactForm = Form([nameInput, noteInput, send])
+nameInput = Input($name, "Name", "text", "Enter name", {required: true})
+noteInput = Input("", "Note", "text", "Enter note", {required: true})
+send = Button("Submit form", @ToAssistant("Review submitted details", {name: $name}))
+outside = Input($unrelated, "Unrelated")

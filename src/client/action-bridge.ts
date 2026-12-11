@@ -48,6 +48,8 @@ export function proposeFollowUp(event: unknown): FollowUp | null {
   if (name !== undefined && (typeof name !== "string" || !name || name.length > 128 ||
       name.startsWith("$") || ["__proto__", "constructor", "prototype"].includes(name))) return null;
   const fields = typeof name === "string" ? namedFormFields(name, event.formState) : null;
+  if (typeof name === "string" && plainRecord(event.formState) &&
+      Object.hasOwn(event.formState, name) && fields === null) return null;
   // Reactive bindings are not named form entries in upstream 1.3.0:
   // include them explicitly in native @ToAssistant(message, context).
   // An absent named form payload is allowed for an all-reactive form.

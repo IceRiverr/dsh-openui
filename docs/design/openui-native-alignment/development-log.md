@@ -13,3 +13,7 @@ Replaced minimal custom components with official Col/Title/Text and all public d
 ## Native actions, form, theme
 
 First alignment head 5c6002a passed [lightweight CI](https://github.com/IceRiverr/dsh-openui/actions/runs/48735754074). Removed private dshOpenUI marker from executable fixtures and prompt; native context and strictly scoped formState use existing confirmation bridge. Registered official Form. Added DSH theme service getTheme()/theme/change subscription and official ThemeProvider; no DOM observation or copied palette. Unit tests cover named-field extraction and no unrelated store leakage. Full form and theme browser checks pending. Remaining: SVG review, indirect navigation/portal safety, resource budgets and complete final validation.
+
+## Drawing and combined fixtures
+
+Native action/form/theme head d612330 passed [lightweight CI](https://github.com/IceRiverr/dsh-openui/actions/runs/48736782233). Review official SVG, CSS and Link implementation; admit Svg and all shapes plus native Link as candidates, retain Image/YouTube/HtmlView exclusions. Add portal-aware streaming capture guard and reject malformed named form payload. New fixtures cover computed dashboard, reactive drawing and native form; add parser, browser and real host acceptance cases. Full browser and real-model tests remain deferred per phase agreement. Next: check lightweight CI, investigate resource limits and finish final acceptance harness (theme, remaining component coverage, performance and live tasks).

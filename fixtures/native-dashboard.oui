@@ -1,0 +1,7 @@
+root = Col([Title("Production overview", "lg"), metrics, Divider(), selector, chart, table, List([ListItem("Data review", "Synthetic fixture"), ListItem("Status", "Local only")], "bullet")])
+$chartType = "bar"
+rows = [{month: "Jan", completed: 12}, {month: "Feb", completed: 19}, {month: "Mar", completed: 17}]
+metrics = Grid([Card([Caption("Completed"), Title("" + @Sum(rows.completed), "2xl")]), Card([Caption("Months"), Title("" + @Count(rows), "2xl"), Badge("Verified", "success")])], 2, 120, 2)
+selector = SegmentedControl($chartType, ["bar", "line"])
+chart = Chart($chartType, rows, "month", ["completed"])
+table = Table(["Month", "Completed"], [["Jan", 12], ["Feb", 19], ["Mar", 17]])

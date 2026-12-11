@@ -11,7 +11,7 @@ export const counterExample = [
 ].join("\n");
 const actionPolicy = [
   "## Action — Button Behavior",
-  "Use explicit @Set or @Reset for local state. For follow-up use the native @ToAssistant(\"Explain this selection\", $name) or @ToAssistant(\"Submit choices\", {choice: $choice}). Context is optional and may be a scalar, array or object. Inside Form, the official field rules run before a send; include reactive bindings explicitly in context because named formState does not contain them. A button without an action proposes its label. All conversation actions show a separate host confirmation; cancel sends nothing. No other host actions are available.",
+  "Use explicit @Set or @Reset for local state. For follow-up use the native @ToAssistant(\"Explain this selection\", $name) or @ToAssistant(\"Submit choices\", {choice: $choice}). Context is optional and may be a scalar, array or object. Inside Form, the official field rules run before a send; include reactive bindings explicitly in context because named formState does not contain them. Prefer explicit actions. A button without an action proposes its label. All conversation actions show a separate host confirmation; cancel sends nothing. No other host actions are available.",
 ].join("\n\n");
 export function buildOpenUIPrompt(): string {
   const generated = nativeLibrary.prompt({
@@ -19,7 +19,7 @@ export function buildOpenUIPrompt(): string {
     toolCalls: false, bindings: true, builtinFunctions: true, inlineMode: false, editMode: false,
     examples: ["\x60\x60\x60openui\n" + counterExample + "\n\x60\x60\x60"],
     additionalRules: [
-      "Use only the listed components and functions. Do not use external resources, Query, Mutation, arbitrary JavaScript or unapproved actions. Do not fabricate URLs.",
+      "Use only the listed components and functions. Native Link is for a user-clicked http(s) URL from the user or a reliable source; never fabricate one. Do not automatically fetch external resources or use Query, Mutation, arbitrary JavaScript or unapproved actions.",
       "Keep each program below 16384 characters. Prefer compact, useful interfaces; ordinary text answers do not need a UI.",
     ],
   });

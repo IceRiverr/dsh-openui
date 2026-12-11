@@ -113,3 +113,27 @@ describe("native alignment catalog", () => {
     expect(buildOpenUIPrompt()).not.toContain("Buttons without an action automatically send");
   });
 });
+
+import { readFileSync } from "node:fs";
+describe("native combined fixtures", () => {
+  for (const name of ["native-dashboard", "native-svg", "native-form"]) {
+    it("parses " + name, () => {
+      const source = readFileSync(new URL("../fixtures/" + name + ".oui", import.meta.url), "utf8");
+      const result = createParser(nativeLibrary.toJSONSchema(), "Col").parse(source);
+      expect(result.root?.typeName).toBe("Col");
+      expect(result.meta.unresolved).toEqual([]);
+      expect(result.meta.errors).toEqual([]);
+    });
+  }
+  it("keeps automatic media and executable HTML outside the production catalog", () => {
+    expect([...pendingReview].sort()).toEqual(["HtmlView", "Image", "YouTube"]);
+    for (const name of pendingReview) expect(nativeLibrary.components[name]).toBeUndefined();
+    for (const name of ["Form", "Svg", "G", "Circle", "Line", "Rect", "Link"]) {
+      expect(nativeLibrary.components[name]).toBe(upstreamLibrary.components[name]);
+    }
+  });
+  it("fails closed for malformed named form data", () => {
+    expect(proposeFollowUp({ type: "continue_conversation", humanFriendlyMessage: "Submit", params: {}, formName: "contact",
+      formState: { contact: { note: { value: "x".repeat(5000) } } } })).toBeNull();
+  });
+});

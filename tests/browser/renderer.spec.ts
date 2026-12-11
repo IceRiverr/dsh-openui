@@ -74,3 +74,35 @@ test("official local controls update dependent values, preserve state and reset 
   expect(external).toEqual([]);
   expect(errors).toEqual([]);
 });
+
+import { readFileSync } from "node:fs";
+const fixture = (name: string) => readFileSync(new URL("../../fixtures/" + name + ".oui", import.meta.url), "utf8");
+test("renders official layout, chart, table and computed metrics", async ({ page }) => {
+  await page.goto("/");
+  const preview = page.getByRole("region", { name: "Preview" });
+  await page.getByLabel("OpenUI Lang").fill(fixture("native-dashboard"));
+  await expect(preview.getByRole("heading", { name: "48", exact: true })).toBeVisible();
+  await expect(preview.getByRole("table")).toBeVisible();
+  await expect(preview.getByText("Mar", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText("Diagnostics: 0 errors")).toBeVisible();
+  await page.screenshot({ path: "test-results/native-dashboard.png", fullPage: true });
+});
+test("reactive SVG draws with official geometry and does not fetch a resource", async ({ page }) => {
+  const external: string[] = [];
+  await page.route("**/*", async route => {
+    if (!route.request().url().startsWith("http://127.0.0.1:4173/")) {
+      external.push(route.request().url()); await route.abort();
+    } else await route.continue();
+  });
+  await page.goto("/");
+  await page.getByLabel("OpenUI Lang").fill(fixture("native-svg"));
+  const preview = page.getByRole("region", { name: "Preview" });
+  const diagram = preview.getByRole("img", { name: "Motion diagram" });
+  await expect(diagram.locator("circle")).toHaveAttribute("cx", "20");
+  await preview.getByRole("slider", { name: "Position" }).press("End");
+  await expect(diagram.locator("circle")).toHaveAttribute("cx", "100");
+  await expect(diagram.locator("path")).toHaveCount(1);
+  await expect(page.getByText("Diagnostics: 0 errors")).toBeVisible();
+  await page.screenshot({ path: "test-results/native-svg.png", fullPage: true });
+  expect(external).toEqual([]);
+});

@@ -4,8 +4,7 @@ import { library as upstream } from "@openuidev/intelligent-ui-library";
 // Transitional review exclusions, not a permanent custom component taxonomy.
 // Preserve official definitions, names, schemas and functions verbatim.
 export const pendingReview = new Set([
-  "Image", "YouTube", "Link", "HtmlView", // external resources / execution
-  "Svg", "G", "Circle", "Ellipse", "Rect", "Line", "Path", "Polyline", "Polygon", "SvgText", // resource review
+  "Image", "YouTube", "HtmlView", // automatic external media or executable pages
 ]);
 const components = Object.values(upstream.components).filter(c => !pendingReview.has(c.name));
 const names = new Set(components.map(c => c.name));
