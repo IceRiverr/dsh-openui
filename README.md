@@ -1,0 +1,60 @@
+# dsh-openui
+
+**OpenUI for DeepSeek Harness**
+
+A lightweight, streaming-first generative UI plugin for [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness), powered by [OpenUI](https://github.com/thesysdev/openui).
+
+基于 OpenUI，为 DeepSeek Harness 提供轻量、实时、可靠、可扩展的生成式 UI 能力。
+
+## Status / 项目状态
+
+**Phase 0 — Research & Design（研究与设计）**
+
+本项目目前尚无可安装插件。尚未确定 npm 发布名称、依赖版本和宿主兼容范围。不要把计划中的能力理解为已实现功能。
+
+## North Star / 北极星目标
+
+让用户在 DSH 的正常对话中自然地阅读、操作和迭代模型生成的交互式界面，同时最大限度复用 OpenUI 的基础设施，保持自身实现简洁。
+
+## Principles / 核心原则
+
+- **OpenUI Native** — 复用 OpenUI Lang、Parser、Runtime 和组件生态，不另造语言。
+- **Streaming First** — 从最小技术验证开始关注流式渲染和交互状态保持。
+- **Minimal Integration** — 优先使用 DSH 原生扩展接口，保持宿主适配层薄。
+- **Local First** — 普通界面交互在客户端完成；只有明确的 Agent 动作才回传。
+- **Progressive Enhancement** — 无插件时保留可读的 Markdown 和围栏源码；异常不破坏会话。
+
+模型推理由 DSH 负责，不要求引入独立模型调用链或 Thesys 云端 Gateway。
+
+## Roadmap / 路线图
+
+| 阶段 | 目标 | 状态 |
+| --- | --- | --- |
+| Phase 0 | 研究、架构决策与技术验证设计 | In progress |
+| Phase 1 | 最小 DSH 插件：Markdown 内嵌、流式渲染、响应式状态、Agent 交互 | Planned |
+| Phase 2 | 可靠性、主题、组件扩展、持久化与发布 | Planned |
+
+独立 Artifact 编辑器、版本管理、模板市场等不属于当前最小验证范围。
+
+## Documentation / 文档
+
+- [AGENTS.md](AGENTS.md) — Agent 协作与开发原则
+- [研究索引](docs/research/README.md)
+- [R000 技术选型研究](docs/research/r000-technology-selection.md)
+- [设计索引](docs/design/README.md)
+- [初步架构](docs/design/architecture.md)
+- [最小技术验证计划](docs/design/mvp-validation.md)
+
+## References / 参考项目
+
+- [thesysdev/openui](https://github.com/thesysdev/openui) — 核心基础设施
+- [OpenUI documentation](https://www.openui.com/)
+- [thesysdev/open-intelligent-ui](https://github.com/thesysdev/open-intelligent-ui) — 应用级参考
+- [Zephinel/dsh-intelligent-ui](https://github.com/Zephinel/dsh-intelligent-ui) — DSH 集成参考
+- [omdsh-dev/dsh-genui](https://github.com/omdsh-dev/dsh-genui) — JSON 运行时与工程实践参考
+
+本项目为独立社区项目，非 DeepSeek 或 Thesys 官方插件。
+
+## License
+
+MIT. See [LICENSE](LICENSE).
