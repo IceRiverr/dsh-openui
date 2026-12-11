@@ -91,3 +91,7 @@ GitHub 的全局 Automatically delete head branches 不作为默认设置：我�
 | M7 | dev/m7-hardening | 生命周期、安全、可靠性及打包；发布另行授权 |
 
 M0–M7 为开发增量，和 [技术验证计划](../design/mvp-validation.md) 的 E01–E08 相互关联，但并不一一等同。以实际能力和实验结果为准。
+
+## 8. Phase 2：OpenUI Native Alignment（项目所有者确认，2026-12-11）
+
+M0–M6 为概念验证阶段。独立分支 `refactor/openui-native-alignment` 从 M6 已验证代码基线建立，生命周期以完整对齐目标而非时间或提交数量为准。研究、设计、实现及修正都在此分支内进行；保持主干稳定，不为中间子任务创建独立合并 PR。开发中执行轻量检查，全部功能集成后再启动完整宿主与真实模型综合验收。最终一次普通 Merge Commit；不强制推送，不默认自动删除该独立分支。M7 的 hardening 职责保留在后续生产就绪阶段。详见 [专题](../design/openui-native-alignment/README.md)。

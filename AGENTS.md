@@ -7,7 +7,7 @@ dsh-openui 是独立的 DeepSeek Harness Generative UI 插件，采用 OpenUI �
 ## 工作原则
 
 1. 研究先于设计，设计先于实现。架构、协议、依赖、宿主接口等长期决策应基于官方文档、源码与可复现实验。
-2. OpenUI Native：优先使用上游公开 API 和软件包，不重复实现 Parser、Runtime 或整套组件库。确需偏离时记录原因与代价。
+2. OpenUI Native / Upstream Alignment First：优先直接使用 OpenUI 官方组件、名称、位置参数、Schema、函数、动作、Prompt 生成器、主题及公开 API；不重复实现上游能力。概念验证期的临时接口（包括 Stack 和自定义 Title/Text）直接移除，不建立 Legacy 库或旧协议兼容层。只有上游明确不足或宿主权限/生命周期约束确有需要时才定制，并记录证据、原因与代价。官方支持不等于默认允许执行，外联、自由代码与宿主权限仍由宿主策略约束。
 3. Thin Adapter：宿主专有接口限制在 DSH 适配层；优先使用正式 Slot/API，不默认采用 DOM 劫持。
 4. Streaming First：验证实际流式生命周期、前向引用、状态保持、最终一致性与错误降级。
 5. Local First：普通计算、筛选和状态更新在客户端完成；用户明确触发的 Agent 动作通过受控桥接执行。
@@ -29,3 +29,7 @@ dsh-openui 是独立的 DeepSeek Harness Generative UI 插件，采用 OpenUI �
 ## 分支与自主合并
 
 遵守 [开发工作流](docs/development/development-workflow.md)。每个增量从最新已验证的 main 建立短生命周期分支；通过当前 PR 的全部适用验收后默认 Create a merge commit（普通合并），保留分支提交及集成关系；不例行 Squash，不重写已合入主干的历史。核验主干后自主清理已合并、无依赖且无未合入提交的临时 Mxx 等分支，再开展下一增量。显式指定的长期重构、版本维护等分支不自动删除或合并；遵循其独立生命周期。项目所有者已授权对任务范围内的普通功能、修复、测试、CI 和文档改进自主合并。未通过验证、核心架构或产品方向变化、破坏性协议修改及正式发布不在此自主授权范围内。
+
+## Phase 2 独立分支
+
+项目所有者已确认 `refactor/openui-native-alignment` 作为大型独立开发分支。以 [专题设计](docs/design/openui-native-alignment/README.md) 和 development-log 为接续入口，允许内部连续提交与设计迭代；不为每个内部工作项单独合并主干。开发中执行轻量类型/单元/构建检查，完整浏览器、真实 DSH、真实模型及安全性能验收集中在功能完成后。通过全部适用门禁后按普通 Merge Commit 整体合并；未验证功能不合并，不自行发布。该授权不包括无约束的外部代码执行或凭据权限扩张。

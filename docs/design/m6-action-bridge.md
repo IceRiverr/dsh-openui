@@ -14,3 +14,7 @@
 ## 已验证基线与补充门禁
 
 初版 `0334e9f` 的[标准 CI](https://github.com/IceRiverr/dsh-openui/actions/runs/48729610609)及[真实宿主 CI](https://github.com/IceRiverr/dsh-openui/actions/runs/48729610596)通过。补充提交加入原生在线 DeepSeek 六组（数值/对象各三次，确认、取消、双击、第二轮文本）和固定宿主 Session 切换/重载专项用例；最新 head 必须重新通过标准、宿主和 live 三套验收。此前的成功不能代替新测试。后续候选：[C1 Core Layout](c1-core-layout.md)。
+
+## 最终验收记录
+
+提交 `dc415d6a0fab60b69cb25a18e933995168e0980b` 的[标准 CI](https://github.com/IceRiverr/dsh-openui/actions/runs/48734105851)、[DSH 宿主 CI](https://github.com/IceRiverr/dsh-openui/actions/runs/48734105876)、[在线双向交互](https://github.com/IceRiverr/dsh-openui/actions/runs/48734098114) 均成功。在线六组（音量/清单各三次）6/6，测试阶段 66.91s；固定宿主含 Session 切换、历史重载与草稿保护。PR #10 普通合并为 `7097eea`。主干回归另见 Actions。此处只记录已执行的验证，不外推全部场景。

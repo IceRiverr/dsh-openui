@@ -1,7 +1,7 @@
 # R008 — Component Catalog & Capability Strategy / 组件目录与能力策略
 
 日期：2026-12-11  
-状态：静态研究完成；候选方案 Proposed，未执行扩展组件实验，未修改正式里程碑。  
+状态：静态研究完成；2026-12-11 后续决策已调整。24 个固定默认目录、Legacy 兼容及 C1–C6 分拆合并属于历史候选，不再作为正式开发目标。官方能力对齐与独立分支方案参见 [Native Alignment](../design/openui-native-alignment/README.md)。组件调查、风险和 Benchmark 仍可引用；未执行扩展组件实验。  
 基线：dsh-openui main `325a4494fdb240083c093bbf7d355a10ddba9370`；M6 开发分支 `0334e9f3c15feed547c021626ac47520a54fd7f6`。  
 承接：[R003 组件库、扩展机制、Prompt](r003-component-library.md)、[R005 现有插件源码分析](r005-existing-plugins.md)、[R006 流式与交互](r006-streaming-interactivity.md)、[R007 架构决策](r007-architecture-decision.md)。
 

@@ -65,3 +65,7 @@ M2 已构建可由固定 DSH 0.2.3-alpha.4 源码环境加载的最小实验插�
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+## Phase 2 — OpenUI Native Alignment
+
+M0–M6 概念验证已完成分支验收并合并。下一阶段使用独立分支 `refactor/openui-native-alignment`，优先直接对齐官方组件、Schema、Functions、Prompt、Actions 和 Theme；不保留概念验证期的自定义组件兼容层。完整验收后整体合并。参见 [专题设计](docs/design/openui-native-alignment/README.md)。
