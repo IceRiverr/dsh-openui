@@ -1,7 +1,7 @@
 # M0 — 开发基础设施
 
 日期：2026-12-11  
-状态：工程和 CI 配置准备中；通过条件需真实 CI 结果。
+状态：首次 CI 通过，已获取真实 npm lockfile；锁定依赖的复验待执行。
 
 ## 范围
 
@@ -14,26 +14,32 @@
 - 选择 Node 24、npm、TypeScript 5.9.3、Vitest 4.0.18、Zod 4.4.3 作为最小验证候选。直接依赖固定；不是正式插件依赖承诺。
 - 参考 [OpenUI 源码 parser 公共入口](https://github.com/thesysdev/openui/blob/1d57534909714a1006ad5614444a6bfb3532dc1d/packages/lang-core/src/parser/parser.ts#L789-L853) 与 [schema 类型](https://github.com/thesysdev/openui/blob/1d57534909714a1006ad5614444a6bfb3532dc1d/packages/lang-core/src/parser/types.ts)。不复制 Parser。
 
-Chat 执行容器中的 Node 22.16.0 / npm 10.9.2 访问 npm registry 时出现 EAI_AGAIN，未能安装依赖或生成锁文件。因此首次 CI 使用 npm install 生成真实 package-lock.json，作为 artifact 保存；后续提交该锁文件并切换 npm ci 路径。不要伪造锁文件。CI 环境显式关闭 OpenUI 遥测。
+Chat 执行容器中的 Node 22.16.0 / npm 10.9.2 访问 npm registry 时出现 EAI_AGAIN，未能安装依赖或生成锁文件。因此首次 CI 使用 npm install 生成真实 package-lock.json，作为 artifact 保存；通过后将真实锁文件提交并切换 npm ci。不要伪造锁文件。CI 环境显式关闭 OpenUI 遥测。
 
 ## 本地运行（Node 24）
 
 ```bash
 # macOS/Linux
 export OPENUI_TELEMETRY_DISABLED=1
-npm install
+npm ci
 npm run check
 ```
 
-PowerShell：先执行 `$env:OPENUI_TELEMETRY_DISABLED="1"`，然后执行相同 npm 命令。有锁文件后使用 npm ci。
+PowerShell：先执行 `$env:OPENUI_TELEMETRY_DISABLED="1"`，然后执行相同 npm 命令。使用 npm ci 按锁文件安装。
 
 ## 验收
 
-- [ ] registry 查询和真实 npm 安装成功，保留 lockfile。
-- [ ] npm run typecheck 成功。
-- [ ] Vitest 四个契约测试通过：参数映射、前向引用、替换全文、未知组件诊断。
-- [ ] npm run build 成功。
-- [ ] npm run smoke 执行编译后的 JavaScript 成功。
+- [x] registry 查询和真实 npm 安装成功，保留 lockfile。
+- [x] npm run typecheck 成功。
+- [x] Vitest 四个契约测试通过：参数映射、前向引用、替换全文、未知组件诊断。
+- [x] npm run build 成功。
+- [x] npm run smoke 执行编译后的 JavaScript 成功。
 - [ ] CI 运行及日志可读取，锁文件提交后 npm ci 再次通过。
 
 M1 再增加 React Renderer 和独立 Playground；本次不添加 DSH Host/Client、不配置模型密钥、不发布 npm。
+
+## 首次 CI 证据
+
+- [Run 48706258798](https://github.com/IceRiverr/dsh-openui/actions/runs/48706258798)：成功；Node 24.22.3、npm 安装、1 个测试文件 / 4 个测试通过、类型检查、编译和执行成功。
+- registry 显示 lang-core/react-lang 1.3.0 已发布；intelligent-ui-library 当前为 0.0.6。其 React peer dependency 为 ^18.3.1 || ^19.0.0；真实 DSH 兼容仍待验证。
+- [锁文件生成 run](https://github.com/IceRiverr/dsh-openui/actions/runs/48706428198)：从真实 npm install 日志提取完整 50416 字节 JSON，验证根包与核心依赖版本后提交；移除临时导出步骤，后续 CI 使用 npm ci。

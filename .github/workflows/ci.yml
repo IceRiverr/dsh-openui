@@ -21,6 +21,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version-file: .node-version
+          cache: npm
       - name: Record environment and registry metadata
         run: |
           node --version
@@ -30,18 +31,8 @@ jobs:
           npm view @openuidev/intelligent-ui-library version license peerDependencies exports --json
       - name: Install dependencies
         run: |
-          if [ -f package-lock.json ]; then
-            npm ci --no-audit --no-fund
-          else
-            npm install --no-audit --no-fund
-          fi
+          npm ci --no-audit --no-fund
           npm ls --depth=0
-      - name: Export bootstrap lockfile for repository commit
-        if: ${{ hashFiles('package-lock.json') != '' }}
-        run: |
-          echo M0_LOCK_BEGIN
-          sed 's/^/M0_LOCK_LINE /' package-lock.json
-          echo M0_LOCK_END
       - name: Preserve generated lockfile
         uses: actions/upload-artifact@v4
         with:
