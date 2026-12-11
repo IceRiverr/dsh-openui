@@ -27,6 +27,7 @@ jobs:
           cache: npm
       - run: npm ci --no-audit --no-fund
       - run: npm run build:plugin
+      - run: npm run verify:plugin
       - uses: actions/upload-artifact@v4
         with:
           name: dsh-local-plugin

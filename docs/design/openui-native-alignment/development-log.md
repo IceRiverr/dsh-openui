@@ -37,3 +37,13 @@ Added a production task board with three synthetic tasks. Filtering to Blocked u
 - [Live generation baseline](https://github.com/IceRiverr/dsh-openui/actions/runs/48744969453) passed 15 scenarios on `b5883b1`. [Live follow-up](https://github.com/IceRiverr/dsh-openui/actions/runs/48745397468) passed all nine samples with DeepSeek V4 Flash, including three independently generated task boards. Each board sent only its two filtered tasks and the model named both in the reply.
 
 The acceptance branch changed CI triggers and added test coverage while exercising the runtime from `b5883b1`. Screenshots and recorded live outputs are attached to the relevant workflow runs. This checks the basic trial path on the pinned DSH version. The full component, theme, mobile and performance matrix remains open.
+
+## DSH 0.2.2-rc.5 compatibility fallback
+
+Added the client CSS delivery and follow-up probe fallback described in [compatibility.md](compatibility.md). The client bundle now carries its CSS into the factory and installs a plugin-owned `<style>` under `ctx.effect`; it no longer relies on the 0.2.3-only `meta().stylesheets` channel. `canEditComposer` keeps the `canInsertReferences` check when available and falls back to the existing composer/session guards on 0.2.2.
+
+Local `npm run typecheck`, 32 unit tests, `build:plugin`, `verify:plugin` and the seven Chromium tests pass. Real 0.2.2-rc.5 host acceptance and the full component/theme matrix remain open; the compatibility document records the verified 0.2.2 API surface and residual composer-block/subagent gap.
+
+## Host-owned quick actions
+
+Added an exact host prompt catalog (`src/library/quick-actions.ts`) and one-click sending for catalog prompts with no Form and a trusted user gesture. Parameterized entries may declare an exact context key/value allowlist; `Explain this attention pattern` uses one for `head`, `temperature` and `query`. All other model-authored or out-of-schema actions open a fixed host-owned confirmation layer instead of the previous inline block at the end of the fence. Unit tests cover the trust boundary, context whitelist and prompt advertisement; a React/Chromium harness verified trusted click, parameterized trusted click, scripted click and untrusted confirmation behavior. Real-host one-click acceptance remains open.

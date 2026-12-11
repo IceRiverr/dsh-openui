@@ -48,6 +48,7 @@ describe("published OpenUI parser contract", () => {
 
 import { buildOpenUIPrompt } from "../src/host/prompt.js";
 import { nativeLibrary } from "../src/library/native.js";
+import { quickActions } from "../src/library/quick-actions.js";
 
 describe("M5 generation contract", () => {
   it("uses the actual allowlisted signatures and a complete parseable example", () => {
@@ -62,6 +63,14 @@ describe("M5 generation contract", () => {
     expect(result.meta.errors).toEqual([]);
     expect(result.meta.unresolved).toEqual([]);
   });
+
+  it("advertises the host-owned quick actions verbatim", () => {
+    const prompt = buildOpenUIPrompt();
+    expect(prompt).toContain("## Host quick actions");
+    for (const action of quickActions) expect(prompt).toContain(action.prompt);
+    expect(new Set(quickActions.map(action => action.prompt)).size).toBe(quickActions.length);
+    expect(prompt).toContain("context: { head ∈");
+  });
 });
 
 import { proposeFollowUp, canSubmitFollowUp } from "../src/client/action-bridge.js";
@@ -69,11 +78,44 @@ describe("M6 follow-up admission", () => {
   const event = { type: "continue_conversation", humanFriendlyMessage: "Explain", params: { context: 42 } };
   it("allows only bounded native conversation proposals", () => {
     expect(proposeFollowUp(event)?.message).toContain("42");
+    expect(proposeFollowUp(event)?.preview).not.toContain("user confirmed");
     expect(proposeFollowUp({ ...event, type: "open_url" })).toBeNull();
     expect(proposeFollowUp({ ...event, params: {} })?.message).toContain("Explain");
     expect(proposeFollowUp({ ...event, params: { url: "https://example.com" } })).toBeNull();
     expect(proposeFollowUp({ ...event, humanFriendlyMessage: "" })).toBeNull();
     expect(proposeFollowUp({ ...event, params: { context: "x".repeat(5000) } })).toBeNull();
+  });
+  it("only one-click sends an exact host quick-action prompt without context or form", () => {
+    const action = quickActions[0]!;
+    const trusted = proposeFollowUp({ type: "continue_conversation", humanFriendlyMessage: action.prompt, params: {} });
+    expect(trusted).toMatchObject({ trusted: true, message: action.prompt, preview: action.prompt });
+    expect(proposeFollowUp({ type: "continue_conversation", humanFriendlyMessage: action.prompt, params: { context: 1 } })?.trusted).toBe(false);
+    const formState = { contact: { name: { value: "Alice" } } };
+    expect(proposeFollowUp({
+      type: "continue_conversation", humanFriendlyMessage: action.prompt, params: {}, formName: "contact", formState,
+    })?.trusted).toBe(false);
+    expect(proposeFollowUp({ type: "continue_conversation", humanFriendlyMessage: action.prompt + " extra", params: {} })?.trusted).toBe(false);
+  });
+  it("one-click sends only the catalog's allowed context shape", () => {
+    const action = quickActions.find(candidate => candidate.id === "explain-attention")!;
+    const context = { head: "H1", temperature: "Balanced", query: "sat" };
+    const trusted = proposeFollowUp({ type: "continue_conversation", humanFriendlyMessage: action.prompt, params: { context } });
+    expect(trusted?.trusted).toBe(true);
+    expect(trusted?.message).toContain(action.prompt);
+    expect(trusted?.message).toContain('{"head":"H1","temperature":"Balanced","query":"sat"}');
+    expect(trusted?.message).not.toContain("OpenUI follow-up");
+    for (const invalid of [
+      { head: "H3", temperature: "Balanced", query: "sat" },
+      { head: "H1", temperature: "Balanced" },
+      { head: "H1", temperature: "Balanced", query: "sat", extra: true },
+      { head: "H1", temperature: "Balanced", query: 7 },
+    ]) {
+      expect(proposeFollowUp({ type: "continue_conversation", humanFriendlyMessage: action.prompt, params: { context: invalid } })?.trusted).toBe(false);
+    }
+    const noContext = quickActions.find(candidate => candidate.id === "agent-loop")!;
+    expect(proposeFollowUp({
+      type: "continue_conversation", humanFriendlyMessage: noContext.prompt, params: { context: { extra: true } },
+    })?.trusted).toBe(false);
   });
   it("uses only the named form and ignores unrelated or whole-store state", () => {
     const field = { value: "Alice", componentType: undefined };
@@ -247,3 +289,56 @@ describe("OpenUI runtime budgets", () => {
     expect(store.get("$items")).toEqual([3]);
   });
 });
+
+import { canEditComposer } from "../src/client/action-bridge.js";
+import { installStyles } from "../src/client/styles.js";
+
+describe("DSH 0.2.2 client compatibility", () => {
+  it("does not require the 0.2.3 canInsertReferences probe", () => {
+    expect(canEditComposer({})).toBe(true);
+    expect(canEditComposer({ canInsertReferences: () => true })).toBe(true);
+    expect(canEditComposer({ canInsertReferences: () => false })).toBe(false);
+  });
+
+  it("installs the bundled CSS without the 0.2.3 meta stylesheet channel", () => {
+    const previous = globalThis.document;
+    const styles: FakeStyle[] = [];
+    const fakeDocument = {
+      head: { append: (element: FakeStyle) => { styles.push(element); } },
+      createElement: () => new FakeStyle(styles),
+      querySelectorAll: () => styles.slice(),
+    };
+    Object.defineProperty(globalThis, "document", { configurable: true, value: fakeDocument });
+    try {
+      const stale = new FakeStyle(styles);
+      stale.setAttribute("data-dsh-openui-style", "");
+      styles.push(stale);
+      let cleanup: (() => void) | undefined;
+      installStyles({
+        effect: install => { cleanup = install() ?? undefined; },
+      }, "body{color:red}");
+      expect(styles).toHaveLength(1);
+      expect(styles[0]?.textContent).toBe("body{color:red}");
+      expect(styles[0]?.attributes.get("data-dsh-openui-style")).toBe("");
+      cleanup?.();
+      expect(styles).toHaveLength(0);
+    } finally {
+      if (previous === undefined) delete (globalThis as { document?: unknown }).document;
+      else Object.defineProperty(globalThis, "document", { configurable: true, value: previous });
+    }
+  });
+});
+
+class FakeStyle {
+  id = "";
+  textContent = "";
+  readonly attributes = new Map<string, string>();
+  constructor(private readonly styles: FakeStyle[]) {}
+  setAttribute(name: string, value: string): void {
+    this.attributes.set(name, value);
+  }
+  remove(): void {
+    const index = this.styles.indexOf(this);
+    if (index >= 0) this.styles.splice(index, 1);
+  }
+}

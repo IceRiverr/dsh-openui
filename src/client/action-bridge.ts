@@ -1,5 +1,11 @@
-/** Model output can propose a message, never submit it. */
-export type FollowUp = { message: string };
+import { trustedQuickAction } from "../library/quick-actions.js";
+
+/**
+ * Model output can propose a message, never submit it by itself. A host-owned
+ * quick-action prompt is the one exception: it is sent immediately because the
+ * message was authored by the host, not by the model.
+ */
+export type FollowUp = { message: string; preview: string; trusted: boolean };
 export type SubmitFollowUp = (message: string) => Promise<boolean>;
 function safeJSON(value: unknown): boolean {
   let budget = 4096;
@@ -53,14 +59,29 @@ export function proposeFollowUp(event: unknown): FollowUp | null {
   // Reactive bindings are not named form entries in upstream 1.3.0:
   // include them explicitly in native @ToAssistant(message, context).
   // An absent named form payload is allowed for an all-reactive form.
-  let message = "OpenUI follow-up (user confirmed):\n" + text;
-  if (context !== undefined) message += "\n\nSelected data (JSON):\n" + JSON.stringify(context);
-  if (fields && Object.keys(fields).length) message += "\n\nForm fields (JSON):\n" + JSON.stringify(fields);
-  return message.length <= 4096 ? { message } : null;
+  let body = text;
+  if (context !== undefined) body += "\n\nSelected data (JSON):\n" + JSON.stringify(context);
+  if (fields && Object.keys(fields).length) body += "\n\nForm fields (JSON):\n" + JSON.stringify(fields);
+  // A trusted action must match the host catalog exactly and carry only the
+  // context keys/values the catalog permits. Anything else needs confirmation.
+  const action = name === undefined ? trustedQuickAction(text, context) : undefined;
+  if (action !== undefined && body.length <= 4096) {
+    return { message: body, preview: body, trusted: true };
+  }
+  const message = "OpenUI follow-up (user confirmed):\n" + body;
+  return message.length <= 4096 ? { message, preview: body, trusted: false } : null;
 }
 export interface ComposerSnapshot {
   phase: string; draft: string; attachmentIds: readonly unknown[];
   occurrences: readonly unknown[]; queue: readonly unknown[];
+}
+/**
+ * DSH 0.2.2 has no composer-reference capability probe. Its absence must not
+ * disable follow-up: the phase/draft/session guards below still apply, and
+ * hosts that expose the probe keep its stricter block/subagent checks.
+ */
+export function canEditComposer(input: { canInsertReferences?: () => boolean }): boolean {
+  return typeof input.canInsertReferences !== "function" || input.canInsertReferences();
 }
 export interface SessionSnapshot {
   running: boolean; removed: boolean; openState: string;

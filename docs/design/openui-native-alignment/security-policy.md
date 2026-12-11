@@ -2,9 +2,11 @@
 
 模型输出不可信。运行时组件/函数与动作边界独立于 prompt。禁止任意 JS/HTML、Query/Mutation provider、宿主工具直通、未经审查的资源访问。限制输入长度、节点/深度、数组、图元、路径、计算和回传大小；验证 CSS 尺寸/颜色及 URL 等间接资源路径。只在用户明确操作时进入宿主确认。历史重放无自动副作用。默认拒绝外部资源或执行型组件，安全审查后按独立策略决定。日志/截图只用合成测试数据，API key 只由已授权 GitHub Secret 注入真实模型步骤。现有 16384 字符上限和 M6 guards 保留，尚不代表完整资源保护。
 
+One controlled exception: a host-owned quick-action prompt may send on a single trusted click. The prompt must exactly match the reviewed catalog; an optional context schema must match exactly with enumerated values; no Form payload is allowed; the click must be a trusted gesture. Any model-authored, altered or out-of-schema message still requires confirmation in a fixed host-owned layer. The catalog and its context schemas are reviewed like code. See [trusted-quick-actions](trusted-quick-actions.md).
+
 ## Source review and remaining limits
 
-SVG uses fixed geometry props, finite numeric coercion, restricted path/points/transform strings and shared CSS checks. The upstream CSS helper rejects url/image/var/etc and constrains lengths. Markdown/Link use http(s) navigation and KaTeX sets trust:false. Link navigation requires a trusted user gesture. @OpenUrl remains disabled. React capture guards cover streaming interaction in portals outside the inert DOM subtree.
+SVG uses fixed geometry props, finite numeric coercion, restricted path/points/transform strings and shared CSS checks. The upstream CSS helper rejects url/image/var/etc and constrains lengths. Markdown/Link use http(s) navigation and KaTeX sets trust:false. Link navigation requires a trusted user gesture. @OpenUrl remains disabled. React capture guards cover streaming interaction in portals outside the inert DOM subtree. The plugin stylesheet is bundled into the client artifact and installed as one plugin-owned `<style>` element (fonts are data URLs); it does not load an external stylesheet.
 
 Evidence: [SVG helpers](https://github.com/thesysdev/openui/blob/1d57534909714a1006ad5614444a6bfb3532dc1d/packages/libraries/intelligent-ui/src/lib/Svg/helpers.ts), [CSS](https://github.com/thesysdev/openui/blob/1d57534909714a1006ad5614444a6bfb3532dc1d/packages/libraries/intelligent-ui/src/shared/props.ts), [URL](https://github.com/thesysdev/openui/blob/1d57534909714a1006ad5614444a6bfb3532dc1d/packages/libraries/intelligent-ui/src/shared/url.ts), [functions helpers](https://github.com/thesysdev/openui/blob/1d57534909714a1006ad5614444a6bfb3532dc1d/packages/libraries/intelligent-ui/src/lib/functions/helpers.ts).
 

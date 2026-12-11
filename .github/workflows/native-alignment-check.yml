@@ -27,3 +27,4 @@ jobs:
       - run: npm run smoke
       - run: npm run build:playground
       - run: npm run build:plugin
+      - run: npm run verify:plugin
