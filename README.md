@@ -8,9 +8,9 @@ A lightweight, streaming-first generative UI plugin for [DeepSeek Harness](https
 
 ## Status / 项目状态
 
-**Phase 0 — 静态研究已归档；Phase 1 — M0/M1 已通过独立验证；下一增量 M2（DSH 宿主集成）**
+**Phase 0 — 静态研究已归档；Phase 1 — M0–M2 已通过技术验证；下一增量 M3（DSH 流式渲染）**
 
-本项目目前尚无可安装插件。尚未确定 npm 发布名称和宿主兼容范围；M0/M1 已固定独立 Parser/Renderer 验证候选依赖。不要把计划中的能力理解为已实现功能。
+M2 已构建可由固定 DSH 0.2.3-alpha.4 源码环境加载的最小实验插件；尚无正式发布版本，尚未确认广泛的宿主兼容范围。不要把计划中的能力理解为已实现功能。
 
 ## North Star / 北极星目标
 
@@ -31,7 +31,7 @@ A lightweight, streaming-first generative UI plugin for [DeepSeek Harness](https
 | 阶段 | 目标 | 状态 |
 | --- | --- | --- |
 | Phase 0 | 研究、架构决策与技术验证设计 | Static research completed |
-| Phase 1 | 最小 DSH 插件：Markdown 内嵌、流式渲染、响应式状态、Agent 交互 | M0/M1 validated; M2 pending |
+| Phase 1 | 最小 DSH 插件：Markdown 内嵌、流式渲染、响应式状态、Agent 交互 | M0–M2 validated; M3 pending |
 | Phase 2 | 可靠性、主题、组件扩展、持久化与发布 | Planned |
 
 独立 Artifact 编辑器、版本管理、模板市场等不属于当前最小验证范围。
@@ -47,6 +47,7 @@ A lightweight, streaming-first generative UI plugin for [DeepSeek Harness](https
 - [最小技术验证计划](docs/design/mvp-validation.md)
 - [M0 开发基础设施](docs/design/m0-foundation.md)
 - [M1 Renderer 验证](docs/design/m1-renderer.md)
+- [M2 DSH 宿主验证](docs/design/m2-dsh-plugin.md)
 - [开发工作流与自主合并](docs/development/development-workflow.md) — 默认 Merge Commit，临时分支验收后清理；指定长期分支独立维护
 
 ## References / 参考项目
