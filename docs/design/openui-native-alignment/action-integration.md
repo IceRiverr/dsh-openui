@@ -1,3 +1,9 @@
 # Action integration
 
-继续使用原生 @Set/@Reset 与 ToAssistant。M6 已证实 SessionFace.beginSubmission/prompt 与确认机制。调查能否使用原生 context/formState 而移除 dshOpenUI 私有标记，确保隐式按钮动作也不能自动发送；用户确认文本及字段必须完整可见。不隐式上传全局状态，不覆盖草稿，禁止跨会话、忙碌/重复提交，拒绝非白名单外部动作。Form 的字段校验、action payload、隐私及大小预算须按上游实际语义验证。自动发送、任意工具执行、外部链接动作不默认启用。
+Implementation candidate: native @ToAssistant(message, context?) directly, without private dshOpenUI marker. Native implicit Button label events can also propose a message, but only host-owned trusted confirmation submits; cancel is local. Preserve SessionFace.beginSubmission/prompt, draft, busy, stale-generation and concurrency gates. No external host actions or tools.
+
+Upstream runtime getFormPayload(name) returns { [name]: raw } when the named form has entries, otherwise the entire store. Never forward the entire snapshot. Read only the own named form record, unwrap {value, componentType} fields, omit metadata; ignore unscoped state. Bound reactive fields are stored under $variables, not named form fields (resolveStateField); explicitly include their values in native context. Display the exact final message and JSON before confirmation. Missing named state is allowed for all-reactive forms. Bounded JSON and key restrictions remain. No global state synchronization.
+
+Form is now registered directly from upstream; field validation is the upstream useRunAction/useFormValidation behavior, not reimplemented. Fixed form fixture and full host/online validation still required.
+
+Evidence: [actions](https://github.com/thesysdev/openui/blob/1d57534909714a1006ad5614444a6bfb3532dc1d/packages/lang-core/src/runtime/renderer/actions.ts), [state](https://github.com/thesysdev/openui/blob/1d57534909714a1006ad5614444a6bfb3532dc1d/packages/lang-core/src/runtime/renderer/state.ts), [state-field](https://github.com/thesysdev/openui/blob/1d57534909714a1006ad5614444a6bfb3532dc1d/packages/lang-core/src/runtime/state-field.ts), [controls](https://github.com/thesysdev/openui/blob/1d57534909714a1006ad5614444a6bfb3532dc1d/packages/libraries/intelligent-ui/src/lib/controls.ts).

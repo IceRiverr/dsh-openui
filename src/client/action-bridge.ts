@@ -18,19 +18,42 @@ function safeJSON(value: unknown): boolean {
   }
   return visit(value, 0);
 }
+function plainRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value) &&
+    (Object.getPrototypeOf(value) === Object.prototype || Object.getPrototypeOf(value) === null);
+}
+/** Only the named form, never the fallback whole-store snapshot. */
+function namedFormFields(name: string, state: unknown): Record<string, unknown> | null {
+  if (!plainRecord(state) || !Object.hasOwn(state, name)) return null;
+  const form = state[name];
+  if (!plainRecord(form) || Object.keys(form).length > 128) return null;
+  const fields: Record<string, unknown> = Object.create(null);
+  for (const [key, entry] of Object.entries(form)) {
+    if (["__proto__", "constructor", "prototype"].includes(key) || key.startsWith("$")) return null;
+    // The native store wraps fields as {value, componentType}; metadata is not user data.
+    if (!plainRecord(entry) || !Object.hasOwn(entry, "value")) return null;
+    fields[key] = entry.value;
+  }
+  return safeJSON(fields) ? fields : null;
+}
 export function proposeFollowUp(event: unknown): FollowUp | null {
-  if (typeof event !== "object" || !event) return null;
-  const e = event as { type?: unknown; params?: { context?: unknown }; humanFriendlyMessage?: unknown };
-  if (e.type !== "continue_conversation" || typeof e.humanFriendlyMessage !== "string") return null;
-  const context = e.params?.context;
-  if (!context || typeof context !== "object" || Array.isArray(context) || !safeJSON(context)) return null;
-  const data = context as Record<string, unknown>;
-  // Explicit marker excludes the official Button's implicit label action.
-  if (data.dshOpenUI !== true || Object.keys(data).some(k => k !== "dshOpenUI" && k !== "selection")) return null;
-  const text = e.humanFriendlyMessage.trim();
+  if (!plainRecord(event) || event.type !== "continue_conversation" ||
+      typeof event.humanFriendlyMessage !== "string" || !plainRecord(event.params)) return null;
+  if (Object.keys(event.params).some(k => k !== "context")) return null;
+  const text = event.humanFriendlyMessage.trim();
   if (!text || text.length > 2000) return null;
-  const message = "OpenUI follow-up (user confirmed):\n" + text +
-    (Object.hasOwn(data, "selection") ? "\n\nSelected data (JSON):\n" + JSON.stringify(data.selection) : "");
+  const context = event.params.context;
+  if (context !== undefined && !safeJSON(context)) return null;
+  const name = event.formName;
+  if (name !== undefined && (typeof name !== "string" || !name || name.length > 128 ||
+      name.startsWith("$") || ["__proto__", "constructor", "prototype"].includes(name))) return null;
+  const fields = typeof name === "string" ? namedFormFields(name, event.formState) : null;
+  // Reactive bindings are not named form entries in upstream 1.3.0:
+  // include them explicitly in native @ToAssistant(message, context).
+  // An absent named form payload is allowed for an all-reactive form.
+  let message = "OpenUI follow-up (user confirmed):\n" + text;
+  if (context !== undefined) message += "\n\nSelected data (JSON):\n" + JSON.stringify(context);
+  if (fields && Object.keys(fields).length) message += "\n\nForm fields (JSON):\n" + JSON.stringify(fields);
   return message.length <= 4096 ? { message } : null;
 }
 export interface ComposerSnapshot {

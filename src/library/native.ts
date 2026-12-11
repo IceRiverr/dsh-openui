@@ -5,7 +5,6 @@ import { library as upstream } from "@openuidev/intelligent-ui-library";
 // Preserve official definitions, names, schemas and functions verbatim.
 export const pendingReview = new Set([
   "Image", "YouTube", "Link", "HtmlView", // external resources / execution
-  "Form", // native formState admission is the next integration task
   "Svg", "G", "Circle", "Ellipse", "Rect", "Line", "Path", "Polyline", "Polygon", "SvgText", // resource review
 ]);
 const components = Object.values(upstream.components).filter(c => !pendingReview.has(c.name));

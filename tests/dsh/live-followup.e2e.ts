@@ -12,12 +12,12 @@ const evidence = process.env.DSH_OPENUI_EVIDENCE_DIR!
 const cases = [
   {
     id: 'volume',
-    prompt: '请生成可操作的 OpenUI 音量滑块，初始40，范围0到100，步长1，名称Volume。按钮名称Explain selection。用原生@ToAssistant及显式dshOpenUI标记，让按钮将实时数值作为selection（单个数字，不是字符串）交给Agent。后续收到确认的消息时，用简短普通文本复述选中的数值。不要调用工具。',
+    prompt: '请生成可操作的 OpenUI 音量滑块，初始40，范围0到100，步长1，名称Volume。按钮名称Explain selection。用原生@ToAssistant，让按钮将实时数值作为第二个context参数（单个数字，不是字符串）交给Agent。后续收到确认的消息时，用简短普通文本复述选中的数值。不要调用工具。',
     expected: 100,
   },
   {
     id: 'checklist',
-    prompt: '请生成OpenUI三项可独立勾选的清单，初始均未勾选，名称Design、Implement、Verify。按钮名称Explain selection。用原生@ToAssistant及显式dshOpenUI标记，将当前选择作为selection对象提交给Agent：键为design、implement、verify，值为对应布尔值。后续收到确认消息时，用简短普通文本复述选中的项目，不调用工具。',
+    prompt: '请生成OpenUI三项可独立勾选的清单，初始均未勾选，名称Design、Implement、Verify。按钮名称Explain selection。用原生@ToAssistant，将当前选择作为第二个context参数（对象）提交给Agent：键为design、implement、verify，值为对应布尔值。后续收到确认消息时，用简短普通文本复述选中的项目，不调用工具。',
     expected: { design: true, implement: false, verify: true },
   },
 ]

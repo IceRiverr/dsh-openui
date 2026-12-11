@@ -212,7 +212,7 @@ class FollowUpAdapter extends LlmAdapter {
   override async *stream(options: GenerateOptions): AsyncIterable<StreamChunk> {
     this.calls.push(options)
     const answer = this.calls.length === 1
-      ? '\x60\x60\x60openui\nroot = Col([Title("Choose a volume"), slider, send])\n$volume = 40\nslider = Slider($volume, 0, 100, 1, "Volume", "%")\nsend = Button("Explain selection", @ToAssistant("Explain volume", {dshOpenUI: true, selection: $volume}))\n\x60\x60\x60'
+      ? '\x60\x60\x60openui\nroot = Col([Title("Choose a volume"), slider, send])\n$volume = 40\nslider = Slider($volume, 0, 100, 1, "Volume", "%")\nsend = Button("Explain selection", @ToAssistant("Explain volume", $volume))\n\x60\x60\x60'
       : 'FOLLOW_UP_RECEIVED'
     yield { type: 'block-start', index: 0, blockType: 'text' }
     yield { type: 'text-delta', index: 0, text: answer }

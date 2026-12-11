@@ -9,3 +9,7 @@
 ## Native catalog / prompt implementation (first code increment)
 
 Replaced minimal custom components with official Col/Title/Text and all public definitions except the explicit temporary review set. No Legacy component or special renderer. Retain official functions and groups; use upstream prompt generator with DSH preamble, example and a restricted host action section. Executable Stack fixtures updated to Col; browser/DSH assertions use official accessibility roles. Added lightweight branch-only CI. Form, SVG and external media/execution paths remain pending review; function resource budgets, indirect CSS/links, native action payload and theme still need review. Candidate is not release-ready; no complete browser or live test run claimed.
+
+## Native actions, form, theme
+
+First alignment head 5c6002a passed [lightweight CI](https://github.com/IceRiverr/dsh-openui/actions/runs/48735754074). Removed private dshOpenUI marker from executable fixtures and prompt; native context and strictly scoped formState use existing confirmation bridge. Registered official Form. Added DSH theme service getTheme()/theme/change subscription and official ThemeProvider; no DOM observation or copied palette. Unit tests cover named-field extraction and no unrelated store leakage. Full form and theme browser checks pending. Remaining: SVG review, indirect navigation/portal safety, resource budgets and complete final validation.

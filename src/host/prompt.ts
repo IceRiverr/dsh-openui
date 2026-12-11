@@ -11,7 +11,7 @@ export const counterExample = [
 ].join("\n");
 const actionPolicy = [
   "## Action — Button Behavior",
-  "Use explicit @Set or @Reset for local state. A follow-up requires an explicit @ToAssistant(\"Explain this selection\", {dshOpenUI: true, selection: $name}) with a declared binding. The host displays a separate confirmation before submitting. Never use implicit label actions. No other host actions are available.",
+  "Use explicit @Set or @Reset for local state. For follow-up use the native @ToAssistant(\"Explain this selection\", $name) or @ToAssistant(\"Submit choices\", {choice: $choice}). Context is optional and may be a scalar, array or object. Inside Form, the official field rules run before a send; include reactive bindings explicitly in context because named formState does not contain them. A button without an action proposes its label. All conversation actions show a separate host confirmation; cancel sends nothing. No other host actions are available.",
 ].join("\n\n");
 export function buildOpenUIPrompt(): string {
   const generated = nativeLibrary.prompt({
@@ -26,10 +26,9 @@ export function buildOpenUIPrompt(): string {
   // In this pinned upstream version the generator's stock action section
   // advertises external navigation and implicit conversation submissions.
   // Replace only that section; keep upstream syntax and function guidance.
-  const actionSection = /^## Action — Button Behavior[\s\S]*?(?=^## |$)/m;
   // Use an explicit next-heading delimiter rather than multiline end-of-line.
   const start = generated.indexOf("## Action — Button Behavior");
-  if (start < 0 || !actionSection.test(generated)) throw new Error("OpenUI action prompt changed; review host action policy");
+  if (start < 0) throw new Error("OpenUI action prompt changed; review host action policy");
   const rest = generated.slice(start + "## Action — Button Behavior".length);
   const next = /\n## /.exec(rest);
   if (!next) throw new Error("OpenUI action section boundary changed");

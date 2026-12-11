@@ -66,13 +66,24 @@ describe("M5 generation contract", () => {
 
 import { proposeFollowUp, canSubmitFollowUp } from "../src/client/action-bridge.js";
 describe("M6 follow-up admission", () => {
-  const event = { type: "continue_conversation", humanFriendlyMessage: "Explain", params: { context: { dshOpenUI: true, selection: 42 } } };
-  it("allows only explicit bounded follow-up proposals", () => {
+  const event = { type: "continue_conversation", humanFriendlyMessage: "Explain", params: { context: 42 } };
+  it("allows only bounded native conversation proposals", () => {
     expect(proposeFollowUp(event)?.message).toContain("42");
     expect(proposeFollowUp({ ...event, type: "open_url" })).toBeNull();
-    expect(proposeFollowUp({ ...event, params: {} })).toBeNull();
+    expect(proposeFollowUp({ ...event, params: {} })?.message).toContain("Explain");
+    expect(proposeFollowUp({ ...event, params: { url: "https://example.com" } })).toBeNull();
     expect(proposeFollowUp({ ...event, humanFriendlyMessage: "" })).toBeNull();
-    expect(proposeFollowUp({ ...event, params: { context: { dshOpenUI: true, selection: "x".repeat(5000) } } })).toBeNull();
+    expect(proposeFollowUp({ ...event, params: { context: "x".repeat(5000) } })).toBeNull();
+  });
+  it("uses only the named form and ignores unrelated or whole-store state", () => {
+    const field = { value: "Alice", componentType: undefined };
+    const formState = { contact: { name: field }, other: { token: { value: "SECRET" } }, $other: "SECRET" };
+    const msg = proposeFollowUp({ ...event, params: {}, formName: "contact", formState })?.message;
+    expect(msg).toContain('{"name":"Alice"}');
+    expect(msg).not.toContain("SECRET");
+    expect(proposeFollowUp({ ...event, params: {}, formState })?.message).not.toContain("Alice");
+    expect(proposeFollowUp({ ...event, params: {}, formName: "missing", formState })?.message).not.toContain("SECRET");
+    expect(proposeFollowUp({ ...event, params: { context: { choices: [true, false] } } })?.message).toContain('{"choices":[true,false]}');
   });
   it("blocks busy sessions, drafts, attachments, references and queues", () => {
     const input: import("../src/client/action-bridge.js").ComposerSnapshot = { phase: "plain", draft: "", attachmentIds: [], occurrences: [], queue: [] };

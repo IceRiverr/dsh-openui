@@ -1,16 +1,24 @@
-import { useState, useRef, useEffect, type ReactNode } from "react";
+import { useState, useRef, useEffect, useSyncExternalStore, type ReactNode } from "react";
+import { ThemeProvider } from "@openuidev/intelligent-ui-library";
 import type { ParseResult } from "@openuidev/react-lang";
 import { RendererView } from "./RendererView.js";
 import { nativeLibrary } from "../library/native.js";
 import { proposeFollowUp, type FollowUp, type SubmitFollowUp } from "./action-bridge.js";
 
+export interface ThemeSource {
+  subscribe(listener: () => void): () => void;
+  getSnapshot(): "light" | "dark";
+}
+const defaultTheme: ThemeSource = { subscribe: () => () => {}, getSnapshot: () => "light" };
 export interface FenceProps {
   code: string;
   streaming: boolean;
   children?: ReactNode;
   submitFollowUp?: SubmitFollowUp;
+  themeSource?: ThemeSource;
 }
-function ActiveFence({ code, streaming, children, submitFollowUp }: FenceProps) {
+function ActiveFence({ code, streaming, children, submitFollowUp, themeSource = defaultTheme }: FenceProps) {
+  const mode = useSyncExternalStore(themeSource.subscribe, themeSource.getSnapshot, defaultTheme.getSnapshot);
   const [parse, setParse] = useState<{ result: ParseResult | null } | null>(null);
   const [proposal, setProposal] = useState<(FollowUp & { source: string }) | null>(null);
   const [status, setStatus] = useState("");
@@ -23,13 +31,13 @@ function ActiveFence({ code, streaming, children, submitFollowUp }: FenceProps) 
   const showFallback = !streaming && parse !== null && !hasRoot;
   return <div data-dsh-openui-fence="" data-openui-streaming={String(streaming)} aria-busy={streaming}>
     <div inert={streaming} hidden={showFallback}>
-      <RendererView source={code} library={nativeLibrary} streaming={streaming}
+      <ThemeProvider mode={mode}><RendererView source={code} library={nativeLibrary} streaming={streaming}
         onParseResult={result => setParse({ result })}
         onAction={event => {
           if (streaming || !hasRoot || !submitFollowUp || pending.current) return;
           const next = proposeFollowUp(event);
           if (next) { setStatus(""); setProposal({ ...next, source: code }); }
-        }}/>
+        }}/></ThemeProvider>
     </div>
     {current && !showFallback && <section aria-label="OpenUI follow-up confirmation">
       <p>Send this message to the current conversation?</p>
