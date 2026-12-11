@@ -1,0 +1,39 @@
+# Development log
+
+## 2026-12-11 — 分支启动
+
+- M6 PR #10 最新 head 三套 CI 全绿，真实模型 6/6；已普通合并为 `7097eea9fd3934478c0c33b9e9e408a5fdab10d1`。合并树与已验收 head 相同，主干复验独立进行。
+- 项目所有者授权大型独立分支和官方对齐方向；删除 Legacy 设计，R008/C1 保留历史研究证据。
+- 已建立专题文档。下一工作：直接替换组件库及所有可执行 Stack fixtures，接入官方 prompt 生成器；逐步核验函数、表单、主题、资源策略及其他官方组件。尚未执行对齐分支检查或综合验收。
+
+## Native catalog / prompt implementation (first code increment)
+
+Replaced minimal custom components with official Col/Title/Text and all public definitions except the explicit temporary review set. No Legacy component or special renderer. Retain official functions and groups; use upstream prompt generator with DSH preamble, example and a restricted host action section. Executable Stack fixtures updated to Col; browser/DSH assertions use official accessibility roles. Added lightweight branch-only CI. Form, SVG and external media/execution paths remain pending review; function resource budgets, indirect CSS/links, native action payload and theme still need review. Candidate is not release-ready; no complete browser or live test run claimed.
+
+## Native actions, form, theme
+
+First alignment head 5c6002a passed [lightweight CI](https://github.com/IceRiverr/dsh-openui/actions/runs/48735754074). Removed private dshOpenUI marker from executable fixtures and prompt; native context and strictly scoped formState use existing confirmation bridge. Registered official Form. Added DSH theme service getTheme()/theme/change subscription and official ThemeProvider; no DOM observation or copied palette. Unit tests cover named-field extraction and no unrelated store leakage. Full form and theme browser checks pending. Remaining: SVG review, indirect navigation/portal safety, resource budgets and complete final validation.
+
+## Drawing and combined fixtures
+
+Native action/form/theme head d612330 passed [lightweight CI](https://github.com/IceRiverr/dsh-openui/actions/runs/48736782233). Review official SVG, CSS and Link implementation; admit Svg and all shapes plus native Link as candidates, retain Image/YouTube/HtmlView exclusions. Add portal-aware streaming capture guard and reject malformed named form payload. New fixtures cover computed dashboard, reactive drawing and native form; add parser, browser and real host acceptance cases. Full browser and real-model tests remain deferred per phase agreement. Next: check lightweight CI, investigate resource limits and finish final acceptance harness (theme, remaining component coverage, performance and live tasks).
+
+## Raw program admission
+
+Drawing and combined fixtures head `bf845b7` passed [lightweight CI](https://github.com/IceRiverr/dsh-openui/actions/runs/48737431689). Added pre-render raw source and token budgets using the official lexer and statement splitter. DSH preserves the Markdown source fallback and the Playground reports rejected input. Fixed the existing host unload assertion to check the current `Col` program, and added a host acceptance case for an over-budget fence alongside a valid fence. Runtime expansion budgets and full browser, DSH and model acceptance remain open. See [security policy](security-policy.md) for the checked limits and remaining coverage.
+
+## Runtime collection expansion and evaluation
+
+Added version-checked budget hooks to the installed OpenUI parser, evaluator and React runtime. Lightweight cases exercise real React rendering with normal fixtures, computed lists, nested `@Each` in streaming and final frames, static reference expansion, wide `@Range` and `@Flatten`, sparse `@Bucket`, expensive `@MovingAvg` and rejected reactive state writes. The browser suite now includes the fallback, source replacement and click-time `@Set` behavior for the final acceptance run. See [security policy](security-policy.md) for the limits and remaining measurements.
+
+Local Node 24.24.0 passed a clean offline `npm ci` and the lightweight `npm run check` (27 tests, typecheck, compile, smoke and both builds). Browser, DSH host and live-model acceptance remain deferred.
+
+## Basic usability acceptance
+
+Added a production task board with three synthetic tasks. Filtering to Blocked updates the count and table without another model call. The confirmation shows the active filter and the two visible task names. Cancel sends nothing and a double-click on Send starts exactly one turn in the original session. Host replay also checks that a runtime-budget rejection returns the offending fence to source while a valid sibling still renders.
+
+- [Browser CI](https://github.com/IceRiverr/dsh-openui/actions/runs/48745397604) passed with 27 unit tests and seven Chromium scenarios, including the filtered board.
+- [DSH host integration](https://github.com/IceRiverr/dsh-openui/actions/runs/48745397553) passed seven scenarios on the pinned DSH Web 0.2.3-alpha.4 source build, including the task board and runtime fallback.
+- [Live generation baseline](https://github.com/IceRiverr/dsh-openui/actions/runs/48744969453) passed 15 scenarios on `b5883b1`. [Live follow-up](https://github.com/IceRiverr/dsh-openui/actions/runs/48745397468) passed all nine samples with DeepSeek V4 Flash, including three independently generated task boards. Each board sent only its two filtered tasks and the model named both in the reply.
+
+The acceptance branch changed CI triggers and added test coverage while exercising the runtime from `b5883b1`. Screenshots and recorded live outputs are attached to the relevant workflow runs. This checks the basic trial path on the pinned DSH version. The full component, theme, mobile and performance matrix remains open.

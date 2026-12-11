@@ -1,4 +1,4 @@
-import { OpenUIFence, type FenceProps } from "./fence.js";
+import { OpenUIFence, type FenceProps, type ThemeSource } from "./fence.js";
 import { canSubmitFollowUp, type ComposerSnapshot, type SessionSnapshot } from "./action-bridge.js";
 import type { ComponentType } from "react";
 interface Binding {
@@ -14,13 +14,19 @@ interface SlotContext {
     inject(name: string, install: () => unknown): unknown;
     register(meta: { name: string; key: string; id: string; inject(sessionId: string): Partial<FenceProps> }, component: ComponentType<FenceProps>): unknown;
   };
+  theme: { getTheme(): { active: { colorScheme: "light" | "dark" } } };
+  on(event: "theme/change", listener: () => void): () => void;
   sessions: { binding(sessionId: string): Binding | undefined };
   conversation: { input: { for(ctx: unknown): { state: { getSnapshot(): ComposerSnapshot }; canInsertReferences(): boolean } } };
 }
 export const name = "dsh-openui";
-export const inject = ["slots", "sessions", "conversation"];
+export const inject = ["slots", "sessions", "conversation", "theme"];
 export function apply(ctx: SlotContext) {
   const pending = new Set<string>();
+  const themeSource: ThemeSource = {
+    subscribe: listener => ctx.on("theme/change", listener),
+    getSnapshot: () => ctx.theme.getTheme().active.colorScheme,
+  };
   ctx.slots.inject("conversation.chat.markdown.fence", () =>
     ctx.slots.register({
       name: "conversation.chat.markdown.fence",
@@ -29,6 +35,7 @@ export function apply(ctx: SlotContext) {
       inject(sessionId) {
         const owner = ctx.sessions.binding(sessionId);
         return {
+          themeSource,
           submitFollowUp: async message => {
             const binding = ctx.sessions.binding(sessionId);
             if (!binding || binding !== owner || pending.has(sessionId)) return false;

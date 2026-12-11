@@ -9,6 +9,7 @@
     "node": ">=24 <25"
   },
   "scripts": {
+    "postinstall": "node scripts/patch-openui.mjs",
     "typecheck": "tsc --noEmit",
     "build": "tsc -p tsconfig.build.json",
     "test": "vitest run tests/parser.test.ts",

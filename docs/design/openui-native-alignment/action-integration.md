@@ -1,0 +1,9 @@
+# Action integration
+
+Implementation candidate: native @ToAssistant(message, context?) directly, without private dshOpenUI marker. Native implicit Button label events can also propose a message, but only host-owned trusted confirmation submits; cancel is local. Preserve SessionFace.beginSubmission/prompt, draft, busy, stale-generation and concurrency gates. No external host actions or tools.
+
+Upstream runtime getFormPayload(name) returns { [name]: raw } when the named form has entries, otherwise the entire store. Never forward the entire snapshot. Read only the own named form record, unwrap {value, componentType} fields, omit metadata; ignore unscoped state. Bound reactive fields are stored under $variables, not named form fields (resolveStateField); explicitly include their values in native context. Display the exact final message and JSON before confirmation. Missing named state is allowed for all-reactive forms. Bounded JSON and key restrictions remain. No global state synchronization.
+
+Form is now registered directly from upstream; field validation is the upstream useRunAction/useFormValidation behavior, not reimplemented. Fixed form fixture and full host/online validation still required.
+
+Evidence: [actions](https://github.com/thesysdev/openui/blob/1d57534909714a1006ad5614444a6bfb3532dc1d/packages/lang-core/src/runtime/renderer/actions.ts), [state](https://github.com/thesysdev/openui/blob/1d57534909714a1006ad5614444a6bfb3532dc1d/packages/lang-core/src/runtime/renderer/state.ts), [state-field](https://github.com/thesysdev/openui/blob/1d57534909714a1006ad5614444a6bfb3532dc1d/packages/lang-core/src/runtime/state-field.ts), [controls](https://github.com/thesysdev/openui/blob/1d57534909714a1006ad5614444a6bfb3532dc1d/packages/libraries/intelligent-ui/src/lib/controls.ts).

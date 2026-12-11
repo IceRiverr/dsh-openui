@@ -1,6 +1,6 @@
 # C1 — Core Layout（下一增量候选）
 
-状态：Proposed；R008 的首个独立功能薄切片，尚未实施。待 M6 完整验收及正式路线确认后从已验证 main 开分支。
+状态：Superseded（2026-12-11）。项目所有者选择直接对齐 OpenUI，不保留 Stack 或 Legacy 层；原 C1–C6 分拆方案不再作为独立合并路线。参见 [Native Alignment](openui-native-alignment/README.md)。下文保留历史候选，不再作为执行规范。
 
 ## 目标
 

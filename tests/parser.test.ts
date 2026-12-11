@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createParser, createStreamingParser } from "@openuidev/lang-core";
+import { createParser, createStore, createStreamingParser, resolveStateField } from "@openuidev/lang-core";
 import { smokeProgram, smokeSchema } from "../src/smoke-schema.js";
 
 describe("published OpenUI parser contract", () => {
@@ -47,18 +47,18 @@ describe("published OpenUI parser contract", () => {
 });
 
 import { buildOpenUIPrompt } from "../src/host/prompt.js";
-import { minimalLibrary } from "../src/library/minimal.js";
+import { nativeLibrary } from "../src/library/native.js";
 
 describe("M5 generation contract", () => {
   it("uses the actual allowlisted signatures and a complete parseable example", () => {
     const prompt = buildOpenUIPrompt();
-    for (const c of Object.values(minimalLibrary.toSpec().components)) {
+    for (const c of Object.values(nativeLibrary.toSpec().components)) {
       expect(prompt).toContain(c.signature);
     }
     const example = prompt.split("\x60\x60\x60openui\n")[1]?.split("\n\x60\x60\x60")[0];
     expect(example).toBeTruthy();
-    const result = createParser(minimalLibrary.toJSONSchema(), "Stack").parse(example!);
-    expect(result.root?.typeName).toBe("Stack");
+    const result = createParser(nativeLibrary.toJSONSchema(), "Col").parse(example!);
+    expect(result.root?.typeName).toBe("Col");
     expect(result.meta.errors).toEqual([]);
     expect(result.meta.unresolved).toEqual([]);
   });
@@ -66,13 +66,24 @@ describe("M5 generation contract", () => {
 
 import { proposeFollowUp, canSubmitFollowUp } from "../src/client/action-bridge.js";
 describe("M6 follow-up admission", () => {
-  const event = { type: "continue_conversation", humanFriendlyMessage: "Explain", params: { context: { dshOpenUI: true, selection: 42 } } };
-  it("allows only explicit bounded follow-up proposals", () => {
+  const event = { type: "continue_conversation", humanFriendlyMessage: "Explain", params: { context: 42 } };
+  it("allows only bounded native conversation proposals", () => {
     expect(proposeFollowUp(event)?.message).toContain("42");
     expect(proposeFollowUp({ ...event, type: "open_url" })).toBeNull();
-    expect(proposeFollowUp({ ...event, params: {} })).toBeNull();
+    expect(proposeFollowUp({ ...event, params: {} })?.message).toContain("Explain");
+    expect(proposeFollowUp({ ...event, params: { url: "https://example.com" } })).toBeNull();
     expect(proposeFollowUp({ ...event, humanFriendlyMessage: "" })).toBeNull();
-    expect(proposeFollowUp({ ...event, params: { context: { dshOpenUI: true, selection: "x".repeat(5000) } } })).toBeNull();
+    expect(proposeFollowUp({ ...event, params: { context: "x".repeat(5000) } })).toBeNull();
+  });
+  it("uses only the named form and ignores unrelated or whole-store state", () => {
+    const field = { value: "Alice", componentType: undefined };
+    const formState = { contact: { name: field }, other: { token: { value: "SECRET" } }, $other: "SECRET" };
+    const msg = proposeFollowUp({ ...event, params: {}, formName: "contact", formState })?.message;
+    expect(msg).toContain('{"name":"Alice"}');
+    expect(msg).not.toContain("SECRET");
+    expect(proposeFollowUp({ ...event, params: {}, formState })?.message).not.toContain("Alice");
+    expect(proposeFollowUp({ ...event, params: {}, formName: "missing", formState })?.message).not.toContain("SECRET");
+    expect(proposeFollowUp({ ...event, params: { context: { choices: [true, false] } } })?.message).toContain('{"choices":[true,false]}');
   });
   it("blocks busy sessions, drafts, attachments, references and queues", () => {
     const input: import("../src/client/action-bridge.js").ComposerSnapshot = { phase: "plain", draft: "", attachmentIds: [], occurrences: [], queue: [] };
@@ -82,5 +93,157 @@ describe("M6 follow-up admission", () => {
       expect(canSubmitFollowUp({ ...input, ...patch }, session)).toBe(false);
     for (const patch of [{ running: true }, { removed: true }, { openState: "cold" }, { pendingSubmissions: [1] }, { awaitingFirstTurn: true }])
       expect(canSubmitFollowUp(input, { ...session, ...patch })).toBe(false);
+  });
+});
+
+import { library as upstreamLibrary } from "@openuidev/intelligent-ui-library";
+import { pendingReview } from "../src/library/native.js";
+describe("native alignment catalog", () => {
+  it("reuses upstream definitions and functions without custom components", () => {
+    expect(nativeLibrary.root).toBe("Col");
+    expect(nativeLibrary.components.Stack).toBeUndefined();
+    expect(Object.keys(nativeLibrary.components).sort()).toEqual(
+      Object.keys(upstreamLibrary.components).filter(name => !pendingReview.has(name)).sort(),
+    );
+    for (const [name, component] of Object.entries(nativeLibrary.components)) {
+      expect(component).toBe(upstreamLibrary.components[name]);
+    }
+    expect(Object.keys(nativeLibrary.functions ?? {}).sort()).toEqual(Object.keys(upstreamLibrary.functions ?? {}).sort());
+    expect(buildOpenUIPrompt()).not.toContain('Button("View", @OpenUrl');
+    expect(buildOpenUIPrompt()).not.toContain("Buttons without an action automatically send");
+  });
+});
+
+import { readFileSync } from "node:fs";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { OpenUIFence } from "../src/client/fence.js";
+import { programFitsLimits, programLimits } from "../src/program-limits.js";
+
+describe("program admission", () => {
+  it("admits ordinary fixtures and incomplete streaming statements", () => {
+    for (const name of ["m4-interaction", "native-dashboard", "native-svg", "native-form"]) {
+      const source = readFileSync(new URL(`../fixtures/${name}.oui`, import.meta.url), "utf8");
+      expect(programFitsLimits(source)).toBe(true);
+      expect(programFitsLimits(source.slice(0, Math.floor(source.length / 2)))).toBe(true);
+    }
+    expect(programFitsLimits('root = Col([Title("Punctuation: []()')).toBe(true);
+  });
+
+  it("bounds source size, total tokens, statement count and expression tokens independently", () => {
+    const title = 'root = Col([Title("A")])';
+    expect(programFitsLimits(title.padEnd(programLimits.characters))).toBe(true);
+    expect(programFitsLimits(title.padEnd(programLimits.characters + 1))).toBe(false);
+    const definitions = Array.from({ length: programLimits.statements }, (_, i) => `v${i} = 0`);
+    expect(programFitsLimits(definitions.join("\n"))).toBe(true);
+    expect(programFitsLimits([title, ...definitions].join("\n"))).toBe(false);
+    const shortList = Array.from({ length: 90 }, () => "0").join(",");
+    const wide = Array.from({ length: 12 }, (_, i) => `v${i} = [${shortList}]`);
+    expect(programFitsLimits(wide[0]!)).toBe(true);
+    expect(programFitsLimits(wide.join("\n"))).toBe(false);
+    const longList = [shortList, shortList, shortList].join(",");
+    expect(programFitsLimits(`v = [${longList}]`)).toBe(false);
+  });
+
+  it("uses the DSH source fallback for rejected input even during streaming", () => {
+    const source = 'root = Col([Title("A")])';
+    for (const code of [source.padEnd(programLimits.characters + 1), "```openui\n" + source + "\n```", "]]>openui:content\n" + source]) {
+      for (const streaming of [true, false]) {
+        const rendered = renderToStaticMarkup(createElement(OpenUIFence, { code, streaming },
+          createElement("pre", null, "DSH source fallback")));
+        expect(rendered).toBe("<pre>DSH source fallback</pre>");
+      }
+    }
+  });
+});
+
+describe("native combined fixtures", () => {
+  for (const name of ["native-dashboard", "native-svg", "native-form"]) {
+    it("parses " + name, () => {
+      const source = readFileSync(new URL("../fixtures/" + name + ".oui", import.meta.url), "utf8");
+      const result = createParser(nativeLibrary.toJSONSchema(), "Col").parse(source);
+      expect(result.root?.typeName).toBe("Col");
+      expect(result.meta.unresolved).toEqual([]);
+      expect(result.meta.errors).toEqual([]);
+    });
+  }
+  it("keeps automatic media and executable HTML outside the production catalog", () => {
+    expect([...pendingReview].sort()).toEqual(["HtmlView", "Image", "YouTube"]);
+    for (const name of pendingReview) expect(nativeLibrary.components[name]).toBeUndefined();
+    for (const name of ["Form", "Svg", "G", "Circle", "Line", "Rect", "Link"]) {
+      expect(nativeLibrary.components[name]).toBe(upstreamLibrary.components[name]);
+    }
+  });
+  it("fails closed for malformed named form data", () => {
+    expect(proposeFollowUp({ type: "continue_conversation", humanFriendlyMessage: "Submit", params: {}, formName: "contact",
+      formState: { contact: { note: { value: "x".repeat(5000) } } } })).toBeNull();
+  });
+});
+
+describe("OpenUI runtime budgets", () => {
+  const render = (code: string, streaming = false) =>
+    renderToStaticMarkup(createElement(OpenUIFence, { code, streaming }));
+
+  it("renders native fixtures and small computed collections through the production renderer", () => {
+    for (const name of ["native-dashboard", "native-svg", "native-form"]) {
+      const source = readFileSync(new URL(`../fixtures/${name}.oui`, import.meta.url), "utf8");
+      expect(render(source)).toContain("data-dsh-openui-fence");
+    }
+    const source = 'root = Col(@Each(@Range(0, 3), i, Text("Item " + i)))';
+    expect(render(source)).toContain("Item 0");
+    expect(render(source)).toContain("Item 2");
+    expect(render('root = Col([Text("Size " + @Count(@Range(0, 512)))])')).toContain("Size 512");
+  });
+
+  it("charges nested Each expansions before rendering, including in cumulative streaming frames", () => {
+    const source = [
+      "root = Col(@Each(rows, i, Col(@Each(rows, j, Text(i + j)))))",
+      "rows = @Range(0, 40)",
+    ].join("\n");
+    expect(programFitsLimits(source)).toBe(true);
+    expect(() => render(source, true)).toThrow("OpenUI budget exceeded: collection iterations");
+    expect(() => render(source)).toThrow("OpenUI budget exceeded: collection iterations");
+    expect(render(source.replace("40", "3"))).toContain("data-dsh-openui-fence");
+  });
+
+  it.each([
+    ["@Range(0, 513)", "collection size"],
+    ["@Range(0, 20000)", "collection size"],
+    ["@Flatten(@Each(@Range(0, 16), i, @Range(0, 40)))", "collection size"],
+    ["@MovingAvg(@Range(0, 300), \"\", 300)", "evaluation work"],
+    ["@Bucket([{d: \"1900-01-01\"}, {d: \"2026-01-01\"}], \"d\", \"day\", \"\", \"avg\")", "collection iterations"],
+  ])("charges %s even when only the result length is rendered", (expression, limit) => {
+    const source = `root = Col([Text("" + @Count(${expression}))])`;
+    expect(programFitsLimits(source)).toBe(true);
+    expect(() => render(source)).toThrow(`OpenUI budget exceeded: ${limit}`);
+  });
+
+  it("counts reused static components by their expanded occurrences", () => {
+    const rows = ['v0 = Text("Leaf")'];
+    for (let i = 1; i <= 8; i++) rows.push(`v${i} = Col([v${i - 1}, v${i - 1}])`);
+    const source = ["root = Col([v8])", ...rows].join("\n");
+    expect(programFitsLimits(source)).toBe(true);
+    expect(() => render(source)).toThrow("OpenUI budget exceeded: rendered components");
+  });
+
+  it("bounds computed text before joining it", () => {
+    const source = 'root = Col([Text(@Replace(input, "a", replacement))])\n' +
+      `input = "${"a".repeat(200)}"\nreplacement = "${"b".repeat(200)}"`;
+    expect(programFitsLimits(source)).toBe(true);
+    expect(() => render(source)).toThrow("OpenUI budget exceeded: text length");
+  });
+
+  it("preserves bound state when a reactive assignment exceeds its budget", () => {
+    const store = createStore();
+    const field = resolveStateField("input",
+      { __reactive: "assign", target: "$items", expr: { k: "StateRef", n: "$value" } },
+      store, { getState: name => store.get(name), resolveRef: () => null },
+      () => null, () => {});
+    field.setValue([1, 2]);
+    expect(store.get("$items")).toEqual([1, 2]);
+    field.setValue(Array(513).fill(0));
+    expect(store.get("$items")).toEqual([1, 2]);
+    field.setValue([3]);
+    expect(store.get("$items")).toEqual([3]);
   });
 });

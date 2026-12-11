@@ -8,7 +8,7 @@ A lightweight, streaming-first generative UI plugin for [DeepSeek Harness](https
 
 ## Status / 项目状态
 
-**Phase 0 — 静态研究已归档；Phase 1 — M0–M6 已通过概念验证；M6 已合入并通过主干回归**
+**Phase 0 — 静态研究已归档；Phase 1 — M0–M6 已通过概念验证；Phase 2 — Native Alignment 已合入并通过基本可用性验收。**
 
 M2 已构建可由固定 DSH 0.2.3-alpha.4 源码环境加载的最小实验插件；尚无正式发布版本，尚未确认广泛的宿主兼容范围。不要把计划中的能力理解为已实现功能。
 
@@ -32,7 +32,8 @@ M2 已构建可由固定 DSH 0.2.3-alpha.4 源码环境加载的最小实验插�
 | --- | --- | --- |
 | Phase 0 | 研究、架构决策与技术验证设计 | Static research completed |
 | Phase 1 | 最小 DSH 插件：Markdown 内嵌、流式渲染、响应式状态、Agent 交互 | M0–M6 validated |
-| Phase 2 | OpenUI Native Alignment | 独立[重构分支](https://github.com/IceRiverr/dsh-openui/tree/refactor/openui-native-alignment)开发中，未合入 |
+| Phase 2 | OpenUI Native Alignment | PR #13 merged; basic usability validated |
+| Phase 3 | 生产就绪：完整组件、主题、窄屏、性能及发布准备 | 后续；未完成 |
 
 独立 Artifact 编辑器、版本管理、模板市场等不属于当前最小验证范围。
 
@@ -67,3 +68,7 @@ M2 已构建可由固定 DSH 0.2.3-alpha.4 源码环境加载的最小实验插�
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+## Phase 2 — OpenUI Native Alignment
+
+M0–M6 概念验证已完成主干验收。独立 Native Alignment 分支已通过基本可用性验收，并由 [PR #13](https://github.com/IceRiverr/dsh-openui/pull/13) 普通合入 main；[标准 CI](https://github.com/IceRiverr/dsh-openui/actions/runs/48750253455) 和 [真实宿主 CI](https://github.com/IceRiverr/dsh-openui/actions/runs/48750253465) 均通过。完整组件、主题、窄屏和性能矩阵仍待验证；尚非正式发布。参见 [专题设计](docs/design/openui-native-alignment/README.md)。
