@@ -63,3 +63,24 @@ describe("M5 generation contract", () => {
     expect(result.meta.unresolved).toEqual([]);
   });
 });
+
+import { proposeFollowUp, canSubmitFollowUp } from "../src/client/action-bridge.js";
+describe("M6 follow-up admission", () => {
+  const event = { type: "continue_conversation", humanFriendlyMessage: "Explain", params: { context: { dshOpenUI: true, selection: 42 } } };
+  it("allows only explicit bounded follow-up proposals", () => {
+    expect(proposeFollowUp(event)?.message).toContain("42");
+    expect(proposeFollowUp({ ...event, type: "open_url" })).toBeNull();
+    expect(proposeFollowUp({ ...event, params: {} })).toBeNull();
+    expect(proposeFollowUp({ ...event, humanFriendlyMessage: "" })).toBeNull();
+    expect(proposeFollowUp({ ...event, params: { context: { dshOpenUI: true, selection: "x".repeat(5000) } } })).toBeNull();
+  });
+  it("blocks busy sessions, drafts, attachments, references and queues", () => {
+    const input: import("../src/client/action-bridge.js").ComposerSnapshot = { phase: "plain", draft: "", attachmentIds: [], occurrences: [], queue: [] };
+    const session: import("../src/client/action-bridge.js").SessionSnapshot = { running: false, removed: false, openState: "open", pendingSubmissions: [], awaitingFirstTurn: false };
+    expect(canSubmitFollowUp(input, session)).toBe(true);
+    for (const patch of [{ draft: "mine" }, { phase: "sending" }, { attachmentIds: [1] }, { occurrences: [1] }, { queue: [1] }])
+      expect(canSubmitFollowUp({ ...input, ...patch }, session)).toBe(false);
+    for (const patch of [{ running: true }, { removed: true }, { openState: "cold" }, { pendingSubmissions: [1] }, { awaitingFirstTurn: true }])
+      expect(canSubmitFollowUp(input, { ...session, ...patch })).toBe(false);
+  });
+});

@@ -12,7 +12,7 @@ export function buildOpenUIPrompt(): string {
     "Use only the following components, with positional arguments in the exact order shown:",
     signatures,
     "One assignment per line. First write root = Stack([...]). Use named references and forward references; every component must be reachable from root. Use quoted strings, booleans, numbers, arrays and arithmetic or ternary expressions. Declare reactive defaults as $name = value. Bind Slider and Checkbox directly to declared state.",
-    "Every Button must explicitly use @Set($name, expression) or @Reset($name). These are local actions only. Do not emit Query, Mutation, @Run, @ToAssistant, @OpenUrl, external resources, arbitrary JavaScript, or any host action. Do not claim UI interaction sends a message. Keep the program below 16384 characters.",
+    "Every Button must explicitly use @Set($name, expression), @Reset($name), or an explicit follow-up proposal @ToAssistant(\"Explain this selection\", {dshOpenUI: true, selection: $name}). Use the latter only for an explicitly requested Agent follow-up. The user must review and confirm the proposed message separately; it is not a tool call. Do not emit Query, Mutation, @Run, @OpenUrl, external resources, arbitrary JavaScript, or other host actions. Keep the program below 16384 characters.",
     "Example:",
     "\x60\x60\x60openui",
     'root = Stack([Title("Counter"), readout, increment, reset])',

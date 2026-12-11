@@ -6,6 +6,8 @@
 | --- | --- |
 | [architecture.md](architecture.md) | Proposed；方案 C 的方向已选定，具体接口待验证 |
 | [mvp-validation.md](mvp-validation.md) | Proposed |
+| [m6-action-bridge.md](m6-action-bridge.md) | Pending：受控 Agent 动作 |
+| [m5-generation.md](m5-generation.md) | Validated：真实模型 15/15 |
 | [m4-interactivity.md](m4-interactivity.md) | Validated：真实宿主本地交互验收 |
 | [m3-streaming.md](m3-streaming.md) | Validated：端到端流式验收 |
 | [m2-dsh-plugin.md](m2-dsh-plugin.md) | Validated：固定版本真实 DSH Web 验收 |
