@@ -1,0 +1,16 @@
+root = Stack([Title("Local controls"), countReadout, increment, decrement, slider, volumeReadout, design, implementation, verification, completedReadout, reset])
+$count = 3
+$volume = 40
+$design = true
+$implementation = false
+$verification = false
+countReadout = Text("Count: " + $count)
+increment = Button("Increment", @Set($count, $count + 1))
+decrement = Button("Decrement", @Set($count, $count - 1))
+slider = Slider($volume, 0, 100, 1, "Volume", "%")
+volumeReadout = Text("Volume: " + $volume)
+design = Checkbox($design, "Design", true)
+implementation = Checkbox($implementation, "Implement", true)
+verification = Checkbox($verification, "Verify", true)
+completedReadout = Text("Completed: " + (($design ? 1 : 0) + ($implementation ? 1 : 0) + ($verification ? 1 : 0)) + " / 3")
+reset = Button("Reset", @Reset($count, $volume, $design, $implementation, $verification))

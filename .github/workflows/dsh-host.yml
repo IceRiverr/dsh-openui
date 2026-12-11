@@ -16,6 +16,7 @@ jobs:
       DSH_SNAPSHOT: replay
       DSH_OPENUI_PLUGIN_DIR: ${{ github.workspace }}/dist/plugin
       DSH_OPENUI_EVIDENCE_DIR: ${{ github.workspace }}/host-evidence
+      DSH_OPENUI_FIXTURES_DIR: ${{ github.workspace }}/fixtures
     steps:
       - uses: actions/checkout@v4
         with:

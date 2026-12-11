@@ -2,6 +2,7 @@
 // Real host, loader, session, Markdown and browser; only model output is scripted.
 import { resolve } from 'node:path'
 import { join } from 'node:path'
+import { readFile } from 'node:fs/promises'
 import { chromium } from 'playwright'
 import { expect, it } from 'vitest'
 import type { GenerateOptions, StreamChunk } from '@deepseek-ai/dsh-llm'
@@ -128,6 +129,72 @@ it('renders before the fence closes, retains the first node and settles after th
   } finally {
     adapter.grow()
     adapter.finish()
+    await browser.close()
+    await scaffold.close()
+  }
+}, 120_000)
+
+class LocalControlsAdapter extends LlmAdapter {
+  calls = 0
+  constructor(private readonly answer: string) { super() }
+  override async listModels(name: string) { return [{ provider: name, id: model, name: model }] }
+  override async *stream(_options: GenerateOptions): AsyncIterable<StreamChunk> {
+    this.calls++
+    yield { type: 'block-start', index: 0, blockType: 'text' }
+    yield { type: 'text-delta', index: 0, text: this.answer }
+    yield { type: 'block-end', index: 0, block: { type: 'text', text: this.answer } }
+    yield { type: 'finish', reason: { kind: 'stop' } }
+  }
+}
+
+it('keeps counter, slider and checklist local, isolates two real fences and resets defaults', async () => {
+  const packageDir = process.env.DSH_OPENUI_PLUGIN_DIR
+  const fixturesDir = process.env.DSH_OPENUI_FIXTURES_DIR
+  if (!packageDir || !fixturesDir) throw new Error('plugin and fixture directories are required')
+  const code = (await readFile(join(fixturesDir, 'm4-interaction.oui'), 'utf8')).trimEnd()
+  const fenceText = '\n\n```openui\n' + code + '\n```\n\n'
+  const adapter = new LocalControlsAdapter('First controls.' + fenceText + 'Second controls.' + fenceText)
+  const scaffold = await launchWebScaffold({ extraInstallAnchors: [join(packageDir, 'package.json')] })
+  const browser = await chromium.launch()
+  try {
+    scaffold.ctx.effect(() => scaffold.ctx.llm.registerAdapter([provider], adapter), 'dsh-openui local controls adapter')
+    await scaffold.ctx.agentDefaultModel.saveSelection({ provider, model })
+    await scaffold.ctx.loader.create({ name: 'dsh-openui' })
+    const page = await newEnglishPage(browser)
+    const pageErrors: string[] = []
+    page.on('pageerror', e => pageErrors.push(e.message))
+    await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
+    await page.waitForSelector('[class*="frame"]', { timeout: 30_000 })
+    await connectFreshWorkspace(page, scaffold.workspaceCwd)
+    const input = page.locator('[data-composer-input]').first()
+    const settled = scaffold.whenTurnSettled(60_000)
+    void settled.catch(() => undefined)
+    await writeComposerDraft(page, input, 'Show two independent local control fixtures.')
+    await input.press('Enter')
+    await settled
+    const fences = page.locator('[data-dsh-openui-fence][data-openui-streaming="false"]')
+    await fences.nth(1).getByText('Count: 3', { exact: true }).waitFor({ timeout: 15_000 })
+    expect(await fences.count()).toBe(2)
+    const first = fences.nth(0)
+    const second = fences.nth(1)
+    await first.getByRole('button', { name: 'Increment', exact: true }).click()
+    await first.getByText('Count: 4', { exact: true }).waitFor()
+    await first.getByRole('slider', { name: 'Volume' }).press('End')
+    await first.getByText('Volume: 100', { exact: true }).waitFor()
+    await first.getByRole('checkbox', { name: 'Implement', exact: true }).click()
+    await first.getByText('Completed: 2 / 3', { exact: true }).waitFor()
+    expect(await second.getByText('Count: 3', { exact: true }).count()).toBe(1)
+    expect(await second.getByText('Volume: 40', { exact: true }).count()).toBe(1)
+    expect(await second.getByText('Completed: 1 / 3', { exact: true }).count()).toBe(1)
+    await page.screenshot({ path: resolve(process.env.DSH_OPENUI_EVIDENCE_DIR ?? '.', 'm4-interaction.png'), fullPage: true })
+    await first.getByRole('button', { name: 'Reset', exact: true }).click()
+    await first.getByText('Count: 3', { exact: true }).waitFor()
+    await first.getByText('Volume: 40', { exact: true }).waitFor()
+    await first.getByText('Completed: 1 / 3', { exact: true }).waitFor()
+    expect(adapter.calls).toBe(1)
+    expect(await input.textContent()).toBe('')
+    expect(pageErrors).toEqual([])
+  } finally {
     await browser.close()
     await scaffold.close()
   }
