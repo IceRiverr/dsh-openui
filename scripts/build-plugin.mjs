@@ -1,6 +1,7 @@
 import { build } from "esbuild";
 import { mkdir, writeFile, rm } from "node:fs/promises";
 import { resolve } from "node:path";
+import { createRequire } from "node:module";
 
 const out = resolve("dist/plugin");
 await rm(out, { recursive: true, force: true });
@@ -10,7 +11,23 @@ const manifest = {
   main: "./index.js", exports: { ".": "./index.js", "./client": "./client.js", "./package.json": "./package.json" },
   dsh: { bundle: { patch: "./cordis.patch.yml" }, client: { platform: "web" } },
 };
-await build({ entryPoints: ["src/host/index.ts"], bundle: true, platform: "node", format: "esm", outfile: resolve(out, "index.js"), target: "node24" });
+// Generate the prompt from the pinned renderer definitions during build.
+// CSS and font/image assets are irrelevant to schema extraction.
+const promptModule = resolve(out, "prompt-build.cjs");
+await build({ entryPoints: ["src/host/prompt.ts"], bundle: true, platform: "node", format: "cjs",
+  outfile: promptModule, target: "node24", jsx: "automatic",
+  define: { "process.env.NODE_ENV": JSON.stringify("production") },
+  loader: { ".css": "empty", ".woff": "empty", ".woff2": "empty", ".ttf": "empty", ".eot": "empty", ".svg": "empty", ".png": "empty" },
+});
+let prompt;
+try {
+  prompt = createRequire(import.meta.url)(promptModule).buildOpenUIPrompt();
+} finally {
+  await rm(promptModule, { force: true });
+}
+await build({ entryPoints: ["src/host/index.ts"], bundle: true, platform: "node", format: "esm", outfile: resolve(out, "index.js"), target: "node24",
+  define: { __DSH_OPENUI_PROMPT__: JSON.stringify(prompt) },
+});
 const result = await build({
   entryPoints: ["src/client/index.ts"], bundle: true, platform: "browser", format: "cjs",
   write: false, target: "es2022", jsx: "automatic", outdir: out, entryNames: "client",

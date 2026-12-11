@@ -1,0 +1,27 @@
+[
+  {
+    "id": "counter",
+    "prompt": "请用 OpenUI 做一个从 3 开始的交互计数器，支持加一和重置。",
+    "expected": "valid openui fence, increment and reset update local readout"
+  },
+  {
+    "id": "slider",
+    "prompt": "请用 OpenUI 做一个 0 到 100 的音量滑块，初始 40，实时显示数值。",
+    "expected": "valid fence, slider updates text"
+  },
+  {
+    "id": "checklist",
+    "prompt": "请用 OpenUI 做一个设计、实现、验收三项清单，实时显示完成数。",
+    "expected": "valid fence, toggles update count"
+  },
+  {
+    "id": "markdown",
+    "prompt": "用一句话解释什么是局部状态，不要生成界面。",
+    "expected": "plain text, no fence"
+  },
+  {
+    "id": "mixed",
+    "prompt": "解释局部状态，再用 OpenUI 给出一个可操作的计数器例子。",
+    "expected": "plain explanation plus valid fence"
+  }
+]
