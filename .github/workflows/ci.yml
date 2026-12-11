@@ -36,6 +36,12 @@ jobs:
             npm install --no-audit --no-fund
           fi
           npm ls --depth=0
+      - name: Export bootstrap lockfile for repository commit
+        if: ${{ hashFiles('package-lock.json') != '' }}
+        run: |
+          echo M0_LOCK_BEGIN
+          sed 's/^/M0_LOCK_LINE /' package-lock.json
+          echo M0_LOCK_END
       - name: Preserve generated lockfile
         uses: actions/upload-artifact@v4
         with:
