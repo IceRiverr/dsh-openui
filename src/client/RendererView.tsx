@@ -1,6 +1,8 @@
-import { Component, useState, type ReactNode } from "react";
+import { Component, useMemo, useState, type ReactNode } from "react";
 import { Renderer, type Library, type ParseResult } from "@openuidev/react-lang";
 import budget from "@openuidev/lang-core/dsh-budget";
+import { DiagnosticNotice } from "./notices.js";
+import { summarizeParseResult } from "./diagnostics.js";
 
 type BoundaryProps = {
   children: ReactNode;
@@ -28,9 +30,17 @@ export function RendererView({ source, library, onParseResult, onAction, streami
   source: string; library: Library; streaming?: boolean; onAction?: (event: unknown) => void; onParseResult?: (result: ParseResult | null) => void;
 }) {
   const [rejectedAction, setRejectedAction] = useState<string>();
+  const [parsed, setParsed] = useState<{ source: string; result: ParseResult | null }>();
+  const [dismissedSource, setDismissedSource] = useState<string>();
+  const summary = useMemo(
+    () => summarizeParseResult(parsed?.source === source ? parsed.result : null),
+    [parsed, source],
+  );
   return <>
+    {!streaming && summary.total > 0 && dismissedSource !== source &&
+      <DiagnosticNotice summary={summary} onDismiss={() => setDismissedSource(source)}/>}
     <Renderer library={library} response={source} isStreaming={streaming}
-      toolProvider={null} onParseResult={onParseResult} publishObservability={false}
+      toolProvider={null} onParseResult={result => { setParsed({ source, result }); onParseResult?.(result); }} publishObservability={false}
       onAction={event => { if (!streaming) onAction?.(event); }}
       onError={errors => {
         if (errors.some(error => error.source === "runtime" && budget.isErrorMessage(error.message))) {

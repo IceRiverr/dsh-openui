@@ -5,7 +5,8 @@ import { createPortal } from "react-dom";
 import { RendererBoundary, RendererView } from "./RendererView.js";
 import { nativeLibrary } from "../library/native.js";
 import { proposeFollowUp, type FollowUp, type SubmitFollowUp } from "./action-bridge.js";
-import { programFitsLimits } from "../program-limits.js";
+import { LimitNotice } from "./notices.js";
+import { programFitsLimits, programLimitIssue } from "../program-limits.js";
 
 export interface ThemeSource {
   subscribe(listener: () => void): () => void;
@@ -115,7 +116,10 @@ function ActiveFence({ code, streaming, children, submitFollowUp, themeSource = 
 /** DSH streaming describes the whole document, not just an individual fence. */
 export function OpenUIFence(props: FenceProps) {
   const accepted = useMemo(() => Boolean(props.code.trim()) && programFitsLimits(props.code), [props.code]);
-  if (!accepted) return <>{props.children}</>;
+  if (!accepted) {
+    if (!props.code.trim() || props.streaming) return <>{props.children}</>;
+    return <LimitNotice issue={programLimitIssue(props.code) ?? "format"}>{props.children}</LimitNotice>;
+  }
   return <RendererBoundary source={props.code} streaming={props.streaming} fallback={props.children}>
     <ActiveFence {...props}/>
   </RendererBoundary>;
