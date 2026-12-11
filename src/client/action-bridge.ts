@@ -62,6 +62,14 @@ export interface ComposerSnapshot {
   phase: string; draft: string; attachmentIds: readonly unknown[];
   occurrences: readonly unknown[]; queue: readonly unknown[];
 }
+/**
+ * DSH 0.2.2 has no composer-reference capability probe. Its absence must not
+ * disable follow-up: the phase/draft/session guards below still apply, and
+ * hosts that expose the probe keep its stricter block/subagent checks.
+ */
+export function canEditComposer(input: { canInsertReferences?: () => boolean }): boolean {
+  return typeof input.canInsertReferences !== "function" || input.canInsertReferences();
+}
 export interface SessionSnapshot {
   running: boolean; removed: boolean; openState: string;
   pendingSubmissions: readonly unknown[]; awaitingFirstTurn: boolean;

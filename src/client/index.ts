@@ -1,6 +1,11 @@
 import { OpenUIFence, type FenceProps, type ThemeSource } from "./fence.js";
-import { canSubmitFollowUp, type ComposerSnapshot, type SessionSnapshot } from "./action-bridge.js";
+import { canEditComposer, canSubmitFollowUp, type ComposerSnapshot, type SessionSnapshot } from "./action-bridge.js";
+import { installStyles } from "./styles.js";
 import type { ComponentType } from "react";
+
+// Supplied by build-plugin.mjs inside the client factory. The guard keeps a
+// direct source import safe while still shipping CSS on hosts without meta().
+declare const __DSH_OPENUI_CSS__: string | undefined;
 interface Binding {
   ctx: unknown;
   session: {
@@ -17,11 +22,13 @@ interface SlotContext {
   theme: { getTheme(): { active: { colorScheme: "light" | "dark" } } };
   on(event: "theme/change", listener: () => void): () => void;
   sessions: { binding(sessionId: string): Binding | undefined };
-  conversation: { input: { for(ctx: unknown): { state: { getSnapshot(): ComposerSnapshot }; canInsertReferences(): boolean } } };
+  conversation: { input: { for(ctx: unknown): { state: { getSnapshot(): ComposerSnapshot }; canInsertReferences?: () => boolean } } };
+  effect?(install: () => (() => void) | void, label?: string): unknown;
 }
 export const name = "dsh-openui";
 export const inject = ["slots", "sessions", "conversation", "theme"];
 export function apply(ctx: SlotContext) {
+  installStyles(ctx, typeof __DSH_OPENUI_CSS__ === "string" ? __DSH_OPENUI_CSS__ : "");
   const pending = new Set<string>();
   const themeSource: ThemeSource = {
     subscribe: listener => ctx.on("theme/change", listener),
@@ -40,7 +47,7 @@ export function apply(ctx: SlotContext) {
             const binding = ctx.sessions.binding(sessionId);
             if (!binding || binding !== owner || pending.has(sessionId)) return false;
             const input = ctx.conversation.input.for(binding.ctx);
-            if (!input.canInsertReferences() || !canSubmitFollowUp(input.state.getSnapshot(), binding.session.getSnapshot())) return false;
+            if (!canEditComposer(input) || !canSubmitFollowUp(input.state.getSnapshot(), binding.session.getSnapshot())) return false;
             pending.add(sessionId);
             let submission: ReturnType<Binding["session"]["beginSubmission"]> | undefined;
             try {

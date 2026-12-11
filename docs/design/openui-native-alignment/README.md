@@ -1,6 +1,6 @@
 # OpenUI Native Alignment — Phase 2
 
-状态：Accepted；按项目所有者确认的基本可用性检查点合入（2026-12-11）；全面组件、主题、窄屏、性能矩阵仍未完成，非正式发布。
+状态：Accepted；按项目所有者确认的基本可用性检查点合入（2026-12-11）；全面组件、主题、窄屏、性能矩阵仍未完成，非正式发布。已实现 DSH 0.2.2-rc.5 客户端回退；真实 0.2.2 宿主验收待执行（见 [compatibility](compatibility.md)）。
 分支：`refactor/openui-native-alignment`。基线 M6 合并 `7097eea9fd3934478c0c33b9e9e408a5fdab10d1`，与通过三套验收的 `dc415d6a0fab60b69cb25a18e933995168e0980b` tree 完全相同。主干保留独立回归门禁。
 
 北极星：以尽可能少的自有代码，让 OpenUI 官方能力在 DeepSeek Harness 中可靠工作。不新造 UI 框架，不维护概念验证接口的兼容层。
@@ -14,6 +14,7 @@
 | [prompt-integration](prompt-integration.md) | 官方生成器与宿主约束 |
 | [action-integration](action-integration.md) | 官方动作、表单与宿主提交 |
 | [security-policy](security-policy.md) | 模型输出不可信，能力控制 |
+| [compatibility](compatibility.md) | 0.2.2 / 0.2.3 宿主回退与残余差异 |
 | [validation-plan](validation-plan.md) | 轻量检查、集中验收、结束条件 |
 | [development-log](development-log.md) | 可接续的实际进展 |
 

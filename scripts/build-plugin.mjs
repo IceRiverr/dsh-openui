@@ -40,9 +40,13 @@ const javascript = result.outputFiles.find(file => file.path.endsWith("/client.j
 if (!javascript) throw new Error("Missing client JavaScript output");
 const css = result.outputFiles.filter(file => file.path.endsWith(".css")).map(file => file.text).join("\n");
 if (result.outputFiles.some(file => file !== javascript && !file.path.endsWith(".css"))) throw new Error("Unexpected client build output");
+if (!css) throw new Error("Missing client CSS output");
 const body = javascript.text;
-const meta = css ? `meta(){return {stylesheets:{"client.css":{text:()=>${JSON.stringify(css)}}}}},` : "";
-await writeFile(resolve(out, "client.js"), `window.__ModuleLoader__.load({id:"dsh-openui",${meta}factory(require){var module={exports:{}};var exports=module.exports;\n${body}\nreturn module.exports;}});\n`);
+// DSH 0.2.2 registers { id, factory } and ignores meta().stylesheets. Pass the
+// stylesheet into the factory and let the client install it at apply time;
+// this also works on 0.2.3, so no version-specific bundle is needed.
+const cssText = "/* dsh-openui:client-css */\n" + css;
+await writeFile(resolve(out, "client.js"), `window.__ModuleLoader__.load({id:"dsh-openui",factory(require){"use strict";var __DSH_OPENUI_CSS__=${JSON.stringify(cssText)};var module={exports:{}};var exports=module.exports;\n${body}\nreturn module.exports;}});\n`);
 await writeFile(resolve(out, "package.json"), JSON.stringify(manifest, null, 2) + "\n");
 await writeFile(resolve(out, "cordis.patch.yml"), "- insert:\n    - id: dsh-openui\n      name: dsh-openui\n");
 console.log("Built local DSH package at", out);

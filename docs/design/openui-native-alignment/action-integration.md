@@ -1,6 +1,6 @@
 # Action integration
 
-Implementation candidate: native @ToAssistant(message, context?) directly, without private dshOpenUI marker. Native implicit Button label events can also propose a message, but only host-owned trusted confirmation submits; cancel is local. Preserve SessionFace.beginSubmission/prompt, draft, busy, stale-generation and concurrency gates. No external host actions or tools.
+Implementation candidate: native @ToAssistant(message, context?) directly, without private dshOpenUI marker. Native implicit Button label events can also propose a message, but only host-owned trusted confirmation submits; cancel is local. Preserve SessionFace.beginSubmission/prompt, draft, busy, stale-generation and concurrency gates. No external host actions or tools. `canInsertReferences` is optional: DSH 0.2.2 has no such probe, so the host falls back to the composer/session guards; 0.2.3 keeps the stricter probe. See [compatibility](compatibility.md).
 
 Upstream runtime getFormPayload(name) returns { [name]: raw } when the named form has entries, otherwise the entire store. Never forward the entire snapshot. Read only the own named form record, unwrap {value, componentType} fields, omit metadata; ignore unscoped state. Bound reactive fields are stored under $variables, not named form fields (resolveStateField); explicitly include their values in native context. Display the exact final message and JSON before confirmation. Missing named state is allowed for all-reactive forms. Bounded JSON and key restrictions remain. No global state synchronization.
 

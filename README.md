@@ -10,6 +10,8 @@ A lightweight, streaming-first generative UI plugin for [DeepSeek Harness](https
 
 **Phase 0 — 静态研究已归档；Phase 1 — M0–M6 已通过概念验证；Phase 2 — Native Alignment 已合入并通过基本可用性验收。**
 
+当前版本已加入 DSH 0.2.2-rc.5 客户端兼容回退（运行时 CSS 注入、`canInsertReferences` 特性检测）；真实 0.2.2 宿主验收与完整组件/主题矩阵仍未完成。见 [兼容性说明](docs/design/openui-native-alignment/compatibility.md)。
+
 M2 已构建可由固定 DSH 0.2.3-alpha.4 源码环境加载的最小实验插件；尚无正式发布版本，尚未确认广泛的宿主兼容范围。不要把计划中的能力理解为已实现功能。
 
 ## North Star / 北极星目标
@@ -53,6 +55,7 @@ M2 已构建可由固定 DSH 0.2.3-alpha.4 源码环境加载的最小实验插�
 - [M4 响应式交互验证](docs/design/m4-interactivity.md)
 - [M5 真实模型生成验证](docs/design/m5-generation.md)
 - [M6 受控 Agent 双向交互验证](docs/design/m6-action-bridge.md)
+- [Phase 2 兼容性说明（0.2.2 / 0.2.3）](docs/design/openui-native-alignment/compatibility.md)
 - [开发工作流与自主合并](docs/development/development-workflow.md) — 默认 Merge Commit，临时分支验收后清理；指定长期分支独立维护
 
 ## References / 参考项目

@@ -247,3 +247,56 @@ describe("OpenUI runtime budgets", () => {
     expect(store.get("$items")).toEqual([3]);
   });
 });
+
+import { canEditComposer } from "../src/client/action-bridge.js";
+import { installStyles } from "../src/client/styles.js";
+
+describe("DSH 0.2.2 client compatibility", () => {
+  it("does not require the 0.2.3 canInsertReferences probe", () => {
+    expect(canEditComposer({})).toBe(true);
+    expect(canEditComposer({ canInsertReferences: () => true })).toBe(true);
+    expect(canEditComposer({ canInsertReferences: () => false })).toBe(false);
+  });
+
+  it("installs the bundled CSS without the 0.2.3 meta stylesheet channel", () => {
+    const previous = globalThis.document;
+    const styles: FakeStyle[] = [];
+    const fakeDocument = {
+      head: { append: (element: FakeStyle) => { styles.push(element); } },
+      createElement: () => new FakeStyle(styles),
+      querySelectorAll: () => styles.slice(),
+    };
+    Object.defineProperty(globalThis, "document", { configurable: true, value: fakeDocument });
+    try {
+      const stale = new FakeStyle(styles);
+      stale.setAttribute("data-dsh-openui-style", "");
+      styles.push(stale);
+      let cleanup: (() => void) | undefined;
+      installStyles({
+        effect: install => { cleanup = install() ?? undefined; },
+      }, "body{color:red}");
+      expect(styles).toHaveLength(1);
+      expect(styles[0]?.textContent).toBe("body{color:red}");
+      expect(styles[0]?.attributes.get("data-dsh-openui-style")).toBe("");
+      cleanup?.();
+      expect(styles).toHaveLength(0);
+    } finally {
+      if (previous === undefined) delete (globalThis as { document?: unknown }).document;
+      else Object.defineProperty(globalThis, "document", { configurable: true, value: previous });
+    }
+  });
+});
+
+class FakeStyle {
+  id = "";
+  textContent = "";
+  readonly attributes = new Map<string, string>();
+  constructor(private readonly styles: FakeStyle[]) {}
+  setAttribute(name: string, value: string): void {
+    this.attributes.set(name, value);
+  }
+  remove(): void {
+    const index = this.styles.indexOf(this);
+    if (index >= 0) this.styles.splice(index, 1);
+  }
+}

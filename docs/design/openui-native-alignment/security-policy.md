@@ -4,7 +4,7 @@
 
 ## Source review and remaining limits
 
-SVG uses fixed geometry props, finite numeric coercion, restricted path/points/transform strings and shared CSS checks. The upstream CSS helper rejects url/image/var/etc and constrains lengths. Markdown/Link use http(s) navigation and KaTeX sets trust:false. Link navigation requires a trusted user gesture. @OpenUrl remains disabled. React capture guards cover streaming interaction in portals outside the inert DOM subtree.
+SVG uses fixed geometry props, finite numeric coercion, restricted path/points/transform strings and shared CSS checks. The upstream CSS helper rejects url/image/var/etc and constrains lengths. Markdown/Link use http(s) navigation and KaTeX sets trust:false. Link navigation requires a trusted user gesture. @OpenUrl remains disabled. React capture guards cover streaming interaction in portals outside the inert DOM subtree. The plugin stylesheet is bundled into the client artifact and installed as one plugin-owned `<style>` element (fonts are data URLs); it does not load an external stylesheet.
 
 Evidence: [SVG helpers](https://github.com/thesysdev/openui/blob/1d57534909714a1006ad5614444a6bfb3532dc1d/packages/libraries/intelligent-ui/src/lib/Svg/helpers.ts), [CSS](https://github.com/thesysdev/openui/blob/1d57534909714a1006ad5614444a6bfb3532dc1d/packages/libraries/intelligent-ui/src/shared/props.ts), [URL](https://github.com/thesysdev/openui/blob/1d57534909714a1006ad5614444a6bfb3532dc1d/packages/libraries/intelligent-ui/src/shared/url.ts), [functions helpers](https://github.com/thesysdev/openui/blob/1d57534909714a1006ad5614444a6bfb3532dc1d/packages/libraries/intelligent-ui/src/lib/functions/helpers.ts).
 
