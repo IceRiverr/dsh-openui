@@ -166,7 +166,7 @@ import { programFitsLimits, programLimits } from "../src/program-limits.js";
 
 describe("program admission", () => {
   it("admits ordinary fixtures and incomplete streaming statements", () => {
-    for (const name of ["m4-interaction", "native-dashboard", "native-svg", "native-form", "fsm-turnstile", "fsm-explosion", "fsm-character", "fsm-graph"]) {
+    for (const name of ["m4-interaction", "native-dashboard", "native-svg", "native-form", "fsm-turnstile", "fsm-explosion", "fsm-character", "fsm-graph", "fsm-character-graph"]) {
       const source = readFileSync(new URL(`../fixtures/${name}.oui`, import.meta.url), "utf8");
       expect(programFitsLimits(source)).toBe(true);
       expect(programFitsLimits(source.slice(0, Math.floor(source.length / 2)))).toBe(true);
@@ -202,7 +202,7 @@ describe("program admission", () => {
 });
 
 describe("native combined fixtures", () => {
-  for (const name of ["native-dashboard", "native-svg", "native-form", "fsm-turnstile", "fsm-explosion", "fsm-character", "fsm-graph"]) {
+  for (const name of ["native-dashboard", "native-svg", "native-form", "fsm-turnstile", "fsm-explosion", "fsm-character", "fsm-graph", "fsm-character-graph"]) {
     it("parses " + name, () => {
       const source = readFileSync(new URL("../fixtures/" + name + ".oui", import.meta.url), "utf8");
       const result = createParser(nativeLibrary.toJSONSchema(), "Col").parse(source);
@@ -349,3 +349,4 @@ class FakeStyle {
     if (index >= 0) this.styles.splice(index, 1);
   }
 }
+
