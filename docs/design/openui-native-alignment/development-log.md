@@ -55,3 +55,7 @@ Audited a ChatGPT-generated OpenUI 1.0 FSM answer against the installed catalog.
 ## Visible interface diagnostics
 
 Unknown components used to disappear into an empty card: `RendererView` now keeps the final parse result and shows a dismissible notice naming the dropped components, issue codes and unresolved references, without exposing program text. Fatal admission failures (`OpenUIFence`) show the reason from the new `programLimitIssue` helper and keep the source behind a `Show source` disclosure instead of presenting raw code by default. Streaming frames suppress the notice; editing the source resets it. Unit tests cover bounded summarization and each admission reason; two Chromium scenarios cover the notice, dismissal and re-showing for a new source.
+
+## Host StateGraph component
+
+Added the one reviewed host component, `StateGraph(nodes, edges, active, showAll)`, to replace hand-written SVG coordinates for state machines. It lays out nodes in layers from the first node, caps arrays and strings, and renders pure SVG with theme tokens; no actions, URLs or free code. The 5-node / 9-edge fixture drops from the R009 hand-written 106 statements and 1,896 tokens to 13 statements and 382 tokens. Catalog tests assert every other component still reuses the upstream object. See [R010](../../research/r010-state-graph-component.md). Large-graph performance, self-loops and mobile layout remain open.

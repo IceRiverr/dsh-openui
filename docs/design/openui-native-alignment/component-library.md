@@ -5,3 +5,7 @@
 ## Implementation checkpoint
 
 Candidate now includes every official definition except Image, YouTube and HtmlView (49 of the 52 names in the fixed source inventory). Form and all ten Svg/G/shape definitions are upstream objects. Link uses the same absolute http(s) helper as upstream inline Markdown, opens only after user navigation, with noopener/noreferrer; @OpenUrl remains blocked by the host bridge. External media requires a separate source/permission policy; HtmlView executes JS and is not admitted. Counts still need verification from installed catalog and browser acceptance. No custom renderer, component, or compatibility layer introduced.
+
+## Reviewed host exception: StateGraph
+
+`StateGraph` is the single added host component. It exists because hand-written SVG state graphs cost 106 statements / 1,896 tokens for five nodes and thirteen edges, near the program limits (R009). The component takes only nodes, edges, active and showAll, caps its inputs, and renders pure SVG; the catalog test records it as the only non-upstream component. See [R010](../../research/r010-state-graph-component.md).
