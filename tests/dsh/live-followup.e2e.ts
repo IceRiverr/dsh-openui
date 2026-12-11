@@ -81,20 +81,21 @@ it.each(samples)('live follow-up: $name', async c => {
       await fence.screenshot({ path: join(evidence, c.name + '-filtered.png') })
     }
     const trigger = fence.getByRole('button', { name: 'Explain selection', exact: true })
-    const confirmation = fence.getByRole('region', { name: 'OpenUI follow-up confirmation' })
-    const send = confirmation.getByRole('button', { name: 'Send follow-up', exact: true })
+    const dialog = page.getByRole('dialog', { name: 'Review before sending' })
+    const send = dialog.getByRole('button', { name: 'Confirm and send', exact: true })
     await trigger.click()
     await send.waitFor()
-    const proposed = (await confirmation.locator('pre').textContent())!
+    const proposed = (await dialog.locator('pre').textContent())!
     record.proposed = proposed
     expect(proposed).toContain(delimiter)
     expect(JSON.parse(proposed.split(delimiter)[1]!)).toEqual(c.expected)
     await page.screenshot({ path: join(evidence, c.name + '-confirmation.png') })
     // Cancel must be local; only the subsequent trusted Send click submits.
-    await confirmation.getByRole('button', { name: 'Cancel', exact: true }).click()
-    await confirmation.waitFor({ state: 'detached' })
+    await dialog.getByRole('button', { name: 'Cancel', exact: true }).click()
+    await dialog.waitFor({ state: 'detached' })
     expect(userTexts()).toHaveLength(1)
     await trigger.click()
+    await dialog.waitFor()
     const second = scaffold.whenTurnSettled(180_000)
     void second.catch(() => undefined)
     await send.click({ clickCount: 2 })
