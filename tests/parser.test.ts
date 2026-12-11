@@ -48,6 +48,7 @@ describe("published OpenUI parser contract", () => {
 
 import { buildOpenUIPrompt } from "../src/host/prompt.js";
 import { nativeLibrary } from "../src/library/native.js";
+import { quickActions } from "../src/library/quick-actions.js";
 
 describe("M5 generation contract", () => {
   it("uses the actual allowlisted signatures and a complete parseable example", () => {
@@ -62,6 +63,13 @@ describe("M5 generation contract", () => {
     expect(result.meta.errors).toEqual([]);
     expect(result.meta.unresolved).toEqual([]);
   });
+
+  it("advertises the host-owned quick actions verbatim", () => {
+    const prompt = buildOpenUIPrompt();
+    expect(prompt).toContain("## Host quick actions");
+    for (const action of quickActions) expect(prompt).toContain(action.prompt);
+    expect(new Set(quickActions.map(action => action.prompt)).size).toBe(quickActions.length);
+  });
 });
 
 import { proposeFollowUp, canSubmitFollowUp } from "../src/client/action-bridge.js";
@@ -69,11 +77,23 @@ describe("M6 follow-up admission", () => {
   const event = { type: "continue_conversation", humanFriendlyMessage: "Explain", params: { context: 42 } };
   it("allows only bounded native conversation proposals", () => {
     expect(proposeFollowUp(event)?.message).toContain("42");
+    expect(proposeFollowUp(event)?.preview).not.toContain("user confirmed");
     expect(proposeFollowUp({ ...event, type: "open_url" })).toBeNull();
     expect(proposeFollowUp({ ...event, params: {} })?.message).toContain("Explain");
     expect(proposeFollowUp({ ...event, params: { url: "https://example.com" } })).toBeNull();
     expect(proposeFollowUp({ ...event, humanFriendlyMessage: "" })).toBeNull();
     expect(proposeFollowUp({ ...event, params: { context: "x".repeat(5000) } })).toBeNull();
+  });
+  it("only one-click sends an exact host quick-action prompt without context or form", () => {
+    const action = quickActions[0]!;
+    const trusted = proposeFollowUp({ type: "continue_conversation", humanFriendlyMessage: action.prompt, params: {} });
+    expect(trusted).toMatchObject({ trusted: true, message: action.prompt, preview: action.prompt });
+    expect(proposeFollowUp({ type: "continue_conversation", humanFriendlyMessage: action.prompt, params: { context: 1 } })?.trusted).toBe(false);
+    const formState = { contact: { name: { value: "Alice" } } };
+    expect(proposeFollowUp({
+      type: "continue_conversation", humanFriendlyMessage: action.prompt, params: {}, formName: "contact", formState,
+    })?.trusted).toBe(false);
+    expect(proposeFollowUp({ type: "continue_conversation", humanFriendlyMessage: action.prompt + " extra", params: {} })?.trusted).toBe(false);
   });
   it("uses only the named form and ignores unrelated or whole-store state", () => {
     const field = { value: "Alice", componentType: undefined };

@@ -14,6 +14,8 @@ const checks = [
   ["bundle patch is declared", manifest.dsh?.bundle?.patch === "./cordis.patch.yml"],
   ["client platform is web", manifest.dsh?.client?.platform === "web"],
   ["host prompt is embedded", host.includes("DSH OpenUI local UI (experimental)")],
+  ["host prompt advertises quick actions", host.includes("## Host quick actions")],
+  ["client contains the trusted catalog", client.includes("Intelligent UI Demo 1")],
 ];
 for (const [label, ok] of checks) {
   if (!ok) throw new Error(`verify-plugin: ${label}`);

@@ -56,6 +56,7 @@ M2 已构建可由固定 DSH 0.2.3-alpha.4 源码环境加载的最小实验插�
 - [M5 真实模型生成验证](docs/design/m5-generation.md)
 - [M6 受控 Agent 双向交互验证](docs/design/m6-action-bridge.md)
 - [Phase 2 兼容性说明（0.2.2 / 0.2.3）](docs/design/openui-native-alignment/compatibility.md)
+- [宿主可信快捷动作](docs/design/openui-native-alignment/trusted-quick-actions.md) — 一键发送的信任边界
 - [本地插件安装与实时调试](docs/development/local-plugin-development.md) — link/Junction、watch、HMR 边界
 - [开发工作流与自主合并](docs/development/development-workflow.md) — 默认 Merge Commit，临时分支验收后清理；指定长期分支独立维护
 

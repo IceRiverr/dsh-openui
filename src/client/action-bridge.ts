@@ -1,5 +1,11 @@
-/** Model output can propose a message, never submit it. */
-export type FollowUp = { message: string };
+import { isTrustedQuickActionPrompt } from "../library/quick-actions.js";
+
+/**
+ * Model output can propose a message, never submit it by itself. A host-owned
+ * quick-action prompt is the one exception: it is sent immediately because the
+ * message was authored by the host, not by the model.
+ */
+export type FollowUp = { message: string; preview: string; trusted: boolean };
 export type SubmitFollowUp = (message: string) => Promise<boolean>;
 function safeJSON(value: unknown): boolean {
   let budget = 4096;
@@ -53,10 +59,16 @@ export function proposeFollowUp(event: unknown): FollowUp | null {
   // Reactive bindings are not named form entries in upstream 1.3.0:
   // include them explicitly in native @ToAssistant(message, context).
   // An absent named form payload is allowed for an all-reactive form.
-  let message = "OpenUI follow-up (user confirmed):\n" + text;
-  if (context !== undefined) message += "\n\nSelected data (JSON):\n" + JSON.stringify(context);
-  if (fields && Object.keys(fields).length) message += "\n\nForm fields (JSON):\n" + JSON.stringify(fields);
-  return message.length <= 4096 ? { message } : null;
+  let body = text;
+  if (context !== undefined) body += "\n\nSelected data (JSON):\n" + JSON.stringify(context);
+  if (fields && Object.keys(fields).length) body += "\n\nForm fields (JSON):\n" + JSON.stringify(fields);
+  // A trusted prompt carries no model-authored context or form payload; its
+  // text must exactly match the host catalog. Any mismatch needs confirmation.
+  if (context === undefined && name === undefined && isTrustedQuickActionPrompt(text)) {
+    return { message: text, preview: text, trusted: true };
+  }
+  const message = "OpenUI follow-up (user confirmed):\n" + body;
+  return message.length <= 4096 ? { message, preview: body, trusted: false } : null;
 }
 export interface ComposerSnapshot {
   phase: string; draft: string; attachmentIds: readonly unknown[];

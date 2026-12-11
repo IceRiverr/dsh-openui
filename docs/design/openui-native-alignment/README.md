@@ -13,6 +13,7 @@
 | [component-library](component-library.md) | 官方目录对齐策略 |
 | [prompt-integration](prompt-integration.md) | 官方生成器与宿主约束 |
 | [action-integration](action-integration.md) | 官方动作、表单与宿主提交 |
+| [trusted-quick-actions](trusted-quick-actions.md) | 宿主固定 prompt 的一键发送边界 |
 | [security-policy](security-policy.md) | 模型输出不可信，能力控制 |
 | [compatibility](compatibility.md) | 0.2.2 / 0.2.3 宿主回退与残余差异 |
 | [validation-plan](validation-plan.md) | 轻量检查、集中验收、结束条件 |

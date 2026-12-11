@@ -25,6 +25,8 @@ function ActiveFence({ code, streaming, children, submitFollowUp, themeSource = 
   const [status, setStatus] = useState("");
   const pending = useRef(false);
   const alive = useRef(true);
+  /** The last captured gesture was a real user input, not a scripted click. */
+  const trustedGesture = useRef(false);
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
   useEffect(() => { setProposal(null); }, [code, streaming]);
   const current = !streaming && proposal?.source === code ? proposal : null;
@@ -34,6 +36,12 @@ function ActiveFence({ code, streaming, children, submitFollowUp, themeSource = 
   // Keep the original document-level streaming guard without closing or copying
   // upstream popovers. Native links require a trusted gesture, not a model action.
   const guard = (event: SyntheticEvent) => {
+    // Only an actual click can authorize a one-click send. Keyboard activation
+    // still emits a trusted click; pointer/keydown alone must not leave a stale
+    // authorization behind for a later scripted action.
+    if (event.type === "click" || event.type === "auxclick") {
+      trustedGesture.current = event.nativeEvent.isTrusted;
+    }
     const target = event.target;
     const link = target instanceof Element && target.closest("a[href]");
     if (streaming || (link && !event.nativeEvent.isTrusted)) {
@@ -41,31 +49,42 @@ function ActiveFence({ code, streaming, children, submitFollowUp, themeSource = 
       event.stopPropagation();
     }
   };
+  const send = async (message: string, quick: boolean) => {
+    if (!submitFollowUp || pending.current || streaming) return;
+    pending.current = true;
+    setProposal(null);
+    setStatus(quick ? "Sending quick action…" : "Submitting follow-up…");
+    try {
+      const accepted = await submitFollowUp(message);
+      if (alive.current) setStatus(accepted
+        ? (quick ? "Quick action accepted." : "Follow-up accepted.")
+        : "Follow-up blocked: session busy or draft not empty.");
+    } catch {
+      if (alive.current) setStatus("Follow-up failed. Check the conversation before retrying.");
+    } finally { pending.current = false; }
+  };
   return <div data-dsh-openui-fence="" data-openui-streaming={String(streaming)} aria-busy={streaming}>
     <div inert={streaming} hidden={showFallback} onClickCapture={guard} onAuxClickCapture={guard} onKeyDownCapture={guard} onPointerDownCapture={guard}>
       <ThemeProvider mode={mode}><RendererView source={code} library={nativeLibrary} streaming={streaming}
         onParseResult={result => setParse({ result })}
         onAction={event => {
           if (streaming || !hasRoot || !submitFollowUp || pending.current) return;
+          const gestureTrusted = trustedGesture.current;
+          trustedGesture.current = false;
           const next = proposeFollowUp(event);
-          if (next) { setStatus(""); setProposal({ ...next, source: code }); }
+          if (!next) return;
+          if (next.trusted && gestureTrusted) { void send(next.message, true); return; }
+          setStatus("");
+          setProposal({ ...next, source: code });
         }}/></ThemeProvider>
     </div>
     {current && !showFallback && <section aria-label="OpenUI follow-up confirmation">
-      <p>Send this message to the current conversation?</p>
-      <pre style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{current.message}</pre>
-      <button type="button" onClick={async event => {
+      <p>Review before sending — nothing has been sent yet.</p>
+      <pre style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{current.preview}</pre>
+      <button type="button" onClick={event => {
         if (!event.nativeEvent.isTrusted || pending.current || !submitFollowUp || streaming) return;
-        pending.current = true;
-        setProposal(null);
-        setStatus("Submitting follow-up…");
-        try {
-          const accepted = await submitFollowUp(current.message);
-          if (alive.current) setStatus(accepted ? "Follow-up accepted." : "Follow-up blocked: session busy or draft not empty.");
-        } catch {
-          if (alive.current) setStatus("Follow-up failed. Check the conversation before retrying.");
-        } finally { pending.current = false; }
-      }}>Send follow-up</button>
+        void send(current.message, false);
+      }}>Confirm and send</button>
       <button type="button" onClick={() => setProposal(null)}>Cancel</button>
     </section>}
     {status && <p role="status">{status}</p>}

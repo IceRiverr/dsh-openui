@@ -1,5 +1,6 @@
 import { nativeLibrary } from "../library/native.js";
 import { programLimits } from "../program-limits.js";
+import { quickActions } from "../library/quick-actions.js";
 
 // Let OpenUI own syntax, groups, signatures, built-in and library functions.
 // The host supplies only the communication contract and action policy.
@@ -12,8 +13,13 @@ export const counterExample = [
 ].join("\n");
 const actionPolicy = [
   "## Action — Button Behavior",
-  "Use explicit @Set or @Reset for local state. For follow-up use the native @ToAssistant(\"Explain this selection\", $name) or @ToAssistant(\"Submit choices\", {choice: $choice}). Context is optional and may be a scalar, array or object. Inside Form, the official field rules run before a send; include reactive bindings explicitly in context because named formState does not contain them. Prefer explicit actions. A button without an action proposes its label. All conversation actions show a separate host confirmation; cancel sends nothing. No other host actions are available.",
+  "Use explicit @Set or @Reset for local state. For follow-up use the native @ToAssistant(\"Explain this selection\", $name) or @ToAssistant(\"Submit choices\", {choice: $choice}). Context is optional and may be a scalar, array or object. Inside Form, the official field rules run before a send; include reactive bindings explicitly in context because named formState does not contain them. Prefer explicit actions. A button without an action proposes its label. Model-authored conversation actions show a separate host confirmation; only the host quick actions below send immediately. Cancel sends nothing. No other host actions are available.",
 ].join("\n\n");
+const quickActionPolicy = [
+  "## Host quick actions",
+  "The following prompts are host-owned. When the user asks for the demo catalog or to try one of these demos, render one Button per action with the exact prompt text inside @ToAssistant. A user click sends that exact prompt immediately as a user message; never add context or place it inside a Form. Do not invent trusted prompts; every other conversation action still needs host confirmation.",
+  ...quickActions.map(action => `- ${action.label} — ${action.description}: @ToAssistant(${JSON.stringify(action.prompt)})`),
+].join("\n");
 export function buildOpenUIPrompt(): string {
   const generated = nativeLibrary.prompt({
     preamble: "DSH OpenUI local UI (experimental)\nAnswer normally in Markdown. Use a complete triple-backtick openui fence when an interactive interface is useful or explicitly requested. Each fence is independent; include concise plain text when useful. Use the official Col root. Never output partial edit-only statements.",
@@ -35,6 +41,6 @@ export function buildOpenUIPrompt(): string {
   const next = /\n## /.exec(rest);
   if (!next) throw new Error("OpenUI action section boundary changed");
   const end = start + "## Action — Button Behavior".length + next.index;
-  return (generated.slice(0, start) + actionPolicy + "\n" + generated.slice(end))
+  return (generated.slice(0, start) + actionPolicy + "\n\n" + quickActionPolicy + "\n" + generated.slice(end))
     .replaceAll("@OpenUrl, ", "").replaceAll(", @OpenUrl", "");
 }
