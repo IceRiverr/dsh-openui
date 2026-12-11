@@ -1,4 +1,4 @@
-root = Stack([Title("Local controls"), countReadout, increment, decrement, slider, volumeReadout, design, implementation, verification, completedReadout, reset])
+root = Col([Title("Local controls"), countReadout, increment, decrement, slider, volumeReadout, design, implementation, verification, completedReadout, reset])
 $count = 3
 $volume = 40
 $design = true

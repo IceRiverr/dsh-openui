@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-test("renders real minimal and official components without external requests", async ({ page }) => {
+test("renders real native and official components without external requests", async ({ page }) => {
   const external: string[] = [];
   const errors: string[] = [];
   await page.route("**/*", async route => {
@@ -12,7 +12,7 @@ test("renders real minimal and official components without external requests", a
   await expect(page.getByRole("heading", { name: "Hello, OpenUI" })).toBeVisible();
   await expect(page.getByRole("region", { name: "Preview" }).getByText("Rendered by the official runtime.", { exact: true })).toBeVisible();
   await expect(page.getByText("Diagnostics: 0 errors")).toBeVisible();
-  await page.getByLabel("OpenUI Lang").fill('root = Stack([Title("Edited fixture")])');
+  await page.getByLabel("OpenUI Lang").fill('root = Col([Title("Edited fixture")])');
   await expect(page.getByRole("heading", { name: "Edited fixture" })).toBeVisible();
   await page.getByRole("button", { name: "Official library" }).click();
   await expect(page.getByRole("region", { name: "Preview" }).getByText("Official library works", { exact: true })).toBeVisible();

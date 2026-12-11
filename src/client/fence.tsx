@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect, type ReactNode } from "react";
 import type { ParseResult } from "@openuidev/react-lang";
 import { RendererView } from "./RendererView.js";
-import { minimalLibrary } from "../library/minimal.js";
+import { nativeLibrary } from "../library/native.js";
 import { proposeFollowUp, type FollowUp, type SubmitFollowUp } from "./action-bridge.js";
 
 export interface FenceProps {
@@ -23,7 +23,7 @@ function ActiveFence({ code, streaming, children, submitFollowUp }: FenceProps) 
   const showFallback = !streaming && parse !== null && !hasRoot;
   return <div data-dsh-openui-fence="" data-openui-streaming={String(streaming)} aria-busy={streaming}>
     <div inert={streaming} hidden={showFallback}>
-      <RendererView source={code} library={minimalLibrary} streaming={streaming}
+      <RendererView source={code} library={nativeLibrary} streaming={streaming}
         onParseResult={result => setParse({ result })}
         onAction={event => {
           if (streaming || !hasRoot || !submitFollowUp || pending.current) return;

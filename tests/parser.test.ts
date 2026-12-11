@@ -47,18 +47,18 @@ describe("published OpenUI parser contract", () => {
 });
 
 import { buildOpenUIPrompt } from "../src/host/prompt.js";
-import { minimalLibrary } from "../src/library/minimal.js";
+import { nativeLibrary } from "../src/library/native.js";
 
 describe("M5 generation contract", () => {
   it("uses the actual allowlisted signatures and a complete parseable example", () => {
     const prompt = buildOpenUIPrompt();
-    for (const c of Object.values(minimalLibrary.toSpec().components)) {
+    for (const c of Object.values(nativeLibrary.toSpec().components)) {
       expect(prompt).toContain(c.signature);
     }
     const example = prompt.split("\x60\x60\x60openui\n")[1]?.split("\n\x60\x60\x60")[0];
     expect(example).toBeTruthy();
-    const result = createParser(minimalLibrary.toJSONSchema(), "Stack").parse(example!);
-    expect(result.root?.typeName).toBe("Stack");
+    const result = createParser(nativeLibrary.toJSONSchema(), "Col").parse(example!);
+    expect(result.root?.typeName).toBe("Col");
     expect(result.meta.errors).toEqual([]);
     expect(result.meta.unresolved).toEqual([]);
   });
@@ -82,5 +82,23 @@ describe("M6 follow-up admission", () => {
       expect(canSubmitFollowUp({ ...input, ...patch }, session)).toBe(false);
     for (const patch of [{ running: true }, { removed: true }, { openState: "cold" }, { pendingSubmissions: [1] }, { awaitingFirstTurn: true }])
       expect(canSubmitFollowUp(input, { ...session, ...patch })).toBe(false);
+  });
+});
+
+import { library as upstreamLibrary } from "@openuidev/intelligent-ui-library";
+import { pendingReview } from "../src/library/native.js";
+describe("native alignment catalog", () => {
+  it("reuses upstream definitions and functions without custom components", () => {
+    expect(nativeLibrary.root).toBe("Col");
+    expect(nativeLibrary.components.Stack).toBeUndefined();
+    expect(Object.keys(nativeLibrary.components).sort()).toEqual(
+      Object.keys(upstreamLibrary.components).filter(name => !pendingReview.has(name)).sort(),
+    );
+    for (const [name, component] of Object.entries(nativeLibrary.components)) {
+      expect(component).toBe(upstreamLibrary.components[name]);
+    }
+    expect(Object.keys(nativeLibrary.functions ?? {}).sort()).toEqual(Object.keys(upstreamLibrary.functions ?? {}).sort());
+    expect(buildOpenUIPrompt()).not.toContain('Button("View", @OpenUrl');
+    expect(buildOpenUIPrompt()).not.toContain("Buttons without an action automatically send");
   });
 });

@@ -13,7 +13,7 @@ import { connectFreshWorkspace, newEnglishPage, writeComposerDraft } from './sup
 
 const provider = 'dsh-openui-smoke'
 const model = 'fixed-program'
-const program = 'root = Stack([Title("OpenUI host smoke"), Text("Rendered inside DSH")])'
+const program = 'root = Col([Title("OpenUI host smoke"), Text("Rendered inside DSH")])'
 const reply = 'Before the widget.\n\n```openui\n' + program + '\n```\n\nAfter the widget.\n\n```text\nordinary code\n```'
 class Adapter extends LlmAdapter {
   requests: GenerateOptions[] = []
@@ -66,7 +66,7 @@ it('loads the built external plugin, renders settled openui fence, and restores 
   }
 }, 120_000)
 
-const streamPrefix = 'Before streaming.\n\n```openui\nroot = Stack([title, body])\ntitle = Title("Streaming title")\n'
+const streamPrefix = 'Before streaming.\n\n```openui\nroot = Col([title, body])\ntitle = Title("Streaming title")\n'
 const streamBody = 'body = Text("Streaming body")\n'
 const streamSuffix = '```\n\nAfter streaming.'
 class GatedAdapter extends LlmAdapter {
@@ -111,7 +111,7 @@ it('renders before the fence closes, retains the first node and settles after th
     await writeComposerDraft(page, input, 'Show a streaming OpenUI fixture.')
     await input.press('Enter')
     const fence = page.locator('[data-dsh-openui-fence]')
-    const first = fence.locator('h2').filter({ hasText: 'Streaming title' })
+    const first = fence.getByRole('heading', { name: 'Streaming title', exact: true })
     await first.waitFor({ state: 'visible', timeout: 15_000 })
     expect(await fence.getAttribute('data-openui-streaming')).toBe('true')
     expect(await fence.locator('[inert]').count()).toBe(1)
@@ -128,7 +128,8 @@ it('renders before the fence closes, retains the first node and settles after th
     await page.locator('[data-dsh-openui-fence][data-openui-streaming="false"]').waitFor()
     expect(await fence.locator('[inert]').count()).toBe(0)
     expect(await first.getAttribute('data-retained')).toBe('yes')
-    expect(await fence.locator('h2, p').allTextContents()).toEqual(['Streaming title', 'Streaming body'])
+    expect(await first.textContent()).toBe('Streaming title')
+    expect(await fence.getByText('Streaming body', { exact: true }).count()).toBe(1)
     await page.screenshot({ path: resolve(process.env.DSH_OPENUI_EVIDENCE_DIR ?? '.', 'm3-settled.png'), fullPage: true })
     expect(pageErrors).toEqual([])
   } finally {
@@ -211,7 +212,7 @@ class FollowUpAdapter extends LlmAdapter {
   override async *stream(options: GenerateOptions): AsyncIterable<StreamChunk> {
     this.calls.push(options)
     const answer = this.calls.length === 1
-      ? '\x60\x60\x60openui\nroot = Stack([Title("Choose a volume"), slider, send])\n$volume = 40\nslider = Slider($volume, 0, 100, 1, "Volume", "%")\nsend = Button("Explain selection", @ToAssistant("Explain volume", {dshOpenUI: true, selection: $volume}))\n\x60\x60\x60'
+      ? '\x60\x60\x60openui\nroot = Col([Title("Choose a volume"), slider, send])\n$volume = 40\nslider = Slider($volume, 0, 100, 1, "Volume", "%")\nsend = Button("Explain selection", @ToAssistant("Explain volume", {dshOpenUI: true, selection: $volume}))\n\x60\x60\x60'
       : 'FOLLOW_UP_RECEIVED'
     yield { type: 'block-start', index: 0, blockType: 'text' }
     yield { type: 'text-delta', index: 0, text: answer }
