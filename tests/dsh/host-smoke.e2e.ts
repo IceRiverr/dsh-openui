@@ -13,8 +13,13 @@ import { connectFreshWorkspace, newEnglishPage, writeComposerDraft } from './sup
 
 const provider = 'dsh-openui-smoke'
 const model = 'fixed-program'
-const program = 'root = Stack([Title("OpenUI host smoke"), Text("Rendered inside DSH")])'
-const reply = 'Before the widget.\n\n```openui\n' + program + '\n```\n\nAfter the widget.\n\n```text\nordinary code\n```'
+const program = 'root = Col([Title("OpenUI host smoke"), Text("Rendered inside DSH")])'
+const overBudgetRoot = 'root = Col([Title("OpenUI source fallback")])'
+const overBudgetProgram = [overBudgetRoot, ...Array.from({ length: 128 }, (_, i) => `item${i} = 0`)].join('\n')
+const overBudgetRuntime = 'root = Col(@Each(rows, i, Col(@Each(rows, j, Text(i + j)))))\nrows = @Range(0, 40)'
+const reply = 'Before the widget.\n\n```openui\n' + program + '\n```\n\nAfter the widget.\n\n' +
+  '```openui\n' + overBudgetProgram + '\n```\n\n' +
+  '```openui\n' + overBudgetRuntime + '\n```\n\n```text\nordinary code\n```'
 class Adapter extends LlmAdapter {
   requests: GenerateOptions[] = []
   override async listModels(name: string) { return [{ provider: name, id: model, name: model }] }
@@ -26,7 +31,7 @@ class Adapter extends LlmAdapter {
     yield { type: 'finish', reason: { kind: 'stop' } }
   }
 }
-it('loads the built external plugin, renders settled openui fence, and restores source on unload', async () => {
+it('renders admitted OpenUI, falls back for oversized programs, and restores source on unload', async () => {
   const packageDir = process.env.DSH_OPENUI_PLUGIN_DIR
   if (!packageDir) throw new Error('DSH_OPENUI_PLUGIN_DIR is required')
   const scaffold = await launchWebScaffold({ extraInstallAnchors: [join(packageDir, 'package.json')] })
@@ -54,11 +59,15 @@ it('loads the built external plugin, renders settled openui fence, and restores 
     expect(await fence.getByText('Rendered inside DSH', { exact: true }).count()).toBe(1)
     await page.getByText('Before the widget.', { exact: true }).waitFor()
     await page.getByText('After the widget.', { exact: true }).waitFor()
+    await page.locator('pre').filter({ hasText: overBudgetRoot }).waitFor()
+    await page.locator('pre').filter({ hasText: 'rows = @Range(0, 40)' }).waitFor()
+    expect(await fence.count()).toBe(1)
+    expect(await page.getByRole('heading', { name: 'OpenUI source fallback', exact: true }).count()).toBe(0)
     await page.locator('pre').filter({hasText:'ordinary code'}).waitFor()
     await page.screenshot({ path: resolve(process.env.DSH_OPENUI_EVIDENCE_DIR ?? '.', 'm2-dsh.png'), fullPage: true })
     scaffold.ctx.loader.remove(entry)
     await fence.waitFor({ state: 'detached', timeout: 15_000 })
-    await page.locator('pre').filter({ hasText: 'root = Stack' }).waitFor({ timeout: 15_000 })
+    await page.locator('pre').filter({ hasText: program }).waitFor({ timeout: 15_000 })
     expect(pageErrors).toEqual([])
   } finally {
     await browser.close()
@@ -66,7 +75,60 @@ it('loads the built external plugin, renders settled openui fence, and restores 
   }
 }, 120_000)
 
-const streamPrefix = 'Before streaming.\n\n```openui\nroot = Stack([title, body])\ntitle = Title("Streaming title")\n'
+it('filters the production task board locally and sends only the visible tasks to its own session', async () => {
+  const code = await readFile(join(process.env.DSH_OPENUI_FIXTURES_DIR!, 'native-task-board.oui'), 'utf8')
+  const adapter = new FollowUpAdapter('\x60\x60\x60openui\n' + code + '\x60\x60\x60')
+  const scaffold = await launchWebScaffold({ extraInstallAnchors: [join(process.env.DSH_OPENUI_PLUGIN_DIR!, 'package.json')] })
+  const browser = await chromium.launch()
+  try {
+    scaffold.ctx.effect(() => scaffold.ctx.llm.registerAdapter([provider], adapter), 'native task board adapter')
+    await scaffold.ctx.agentDefaultModel.saveSelection({ provider, model })
+    await scaffold.ctx.loader.create({ name: 'dsh-openui' })
+    const page = await newEnglishPage(browser)
+    await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
+    await connectFreshWorkspace(page, scaffold.workspaceCwd)
+    const input = page.locator('[data-composer-input]').first()
+    const first = scaffold.whenTurnSettled(60_000)
+    void first.catch(() => undefined)
+    await writeComposerDraft(page, input, 'Show the production task board.')
+    await input.press('Enter')
+    const sessionId = await first
+    const fence = page.locator('[data-dsh-openui-fence][data-openui-streaming="false"]').first()
+    const table = fence.getByRole('table')
+    await fence.getByText('Showing 3 tasks', { exact: true }).waitFor()
+    expect(await table.getByText('Export preview', { exact: true }).count()).toBe(1)
+    await fence.screenshot({ path: resolve(process.env.DSH_OPENUI_EVIDENCE_DIR ?? '.', 'dsh-task-board-all.png') })
+    await fence.getByRole('radio', { name: 'Blocked', exact: true }).click()
+    await fence.getByText('Showing 2 tasks', { exact: true }).waitFor()
+    expect(await table.getByText('Review color', { exact: true }).count()).toBe(1)
+    expect(await table.getByText('Polish subtitles', { exact: true }).count()).toBe(1)
+    expect(await table.getByText('Export preview', { exact: true }).count()).toBe(0)
+    expect(adapter.calls).toHaveLength(1)
+    await fence.screenshot({ path: resolve(process.env.DSH_OPENUI_EVIDENCE_DIR ?? '.', 'dsh-task-board-filtered.png') })
+
+    const explain = fence.getByRole('button', { name: 'Explain selection', exact: true })
+    const confirmation = fence.getByRole('region', { name: 'OpenUI follow-up confirmation' })
+    await explain.click()
+    await confirmation.waitFor()
+    const expected = '{"filter":"Blocked","tasks":["Review color","Polish subtitles"]}'
+    expect(await confirmation.locator('pre').textContent()).toContain(expected)
+    await fence.screenshot({ path: resolve(process.env.DSH_OPENUI_EVIDENCE_DIR ?? '.', 'dsh-task-board-confirm.png') })
+    await confirmation.getByRole('button', { name: 'Cancel', exact: true }).click()
+    await confirmation.waitFor({ state: 'detached' })
+    expect(adapter.calls).toHaveLength(1)
+
+    await explain.click()
+    const second = scaffold.whenTurnSettled(60_000)
+    void second.catch(() => undefined)
+    await confirmation.getByRole('button', { name: 'Send follow-up', exact: true }).click({ clickCount: 2 })
+    expect(await second).toBe(sessionId)
+    await page.getByText('FOLLOW_UP_RECEIVED', { exact: true }).waitFor()
+    expect(adapter.calls).toHaveLength(2)
+    expect(JSON.stringify(adapter.calls[1]?.messages)).toContain(JSON.stringify(expected).slice(1, -1))
+  } finally { await browser.close(); await scaffold.close() }
+}, 120_000)
+
+const streamPrefix = 'Before streaming.\n\n```openui\nroot = Col([title, body])\ntitle = Title("Streaming title")\n'
 const streamBody = 'body = Text("Streaming body")\n'
 const streamSuffix = '```\n\nAfter streaming.'
 class GatedAdapter extends LlmAdapter {
@@ -111,7 +173,7 @@ it('renders before the fence closes, retains the first node and settles after th
     await writeComposerDraft(page, input, 'Show a streaming OpenUI fixture.')
     await input.press('Enter')
     const fence = page.locator('[data-dsh-openui-fence]')
-    const first = fence.locator('h2').filter({ hasText: 'Streaming title' })
+    const first = fence.getByRole('heading', { name: 'Streaming title', exact: true })
     await first.waitFor({ state: 'visible', timeout: 15_000 })
     expect(await fence.getAttribute('data-openui-streaming')).toBe('true')
     expect(await fence.locator('[inert]').count()).toBe(1)
@@ -128,7 +190,8 @@ it('renders before the fence closes, retains the first node and settles after th
     await page.locator('[data-dsh-openui-fence][data-openui-streaming="false"]').waitFor()
     expect(await fence.locator('[inert]').count()).toBe(0)
     expect(await first.getAttribute('data-retained')).toBe('yes')
-    expect(await fence.locator('h2, p').allTextContents()).toEqual(['Streaming title', 'Streaming body'])
+    expect(await first.textContent()).toBe('Streaming title')
+    expect(await fence.getByText('Streaming body', { exact: true }).count()).toBe(1)
     await page.screenshot({ path: resolve(process.env.DSH_OPENUI_EVIDENCE_DIR ?? '.', 'm3-settled.png'), fullPage: true })
     expect(pageErrors).toEqual([])
   } finally {
@@ -207,11 +270,12 @@ it('keeps counter, slider and checklist local, isolates two real fences and rese
 
 class FollowUpAdapter extends LlmAdapter {
   calls: GenerateOptions[] = []
+  constructor(private readonly firstAnswer?: string) { super() }
   override async listModels(name: string) { return [{ provider: name, id: model, name: model }] }
   override async *stream(options: GenerateOptions): AsyncIterable<StreamChunk> {
     this.calls.push(options)
     const answer = this.calls.length === 1
-      ? '\x60\x60\x60openui\nroot = Stack([Title("Choose a volume"), slider, send])\n$volume = 40\nslider = Slider($volume, 0, 100, 1, "Volume", "%")\nsend = Button("Explain selection", @ToAssistant("Explain volume", {dshOpenUI: true, selection: $volume}))\n\x60\x60\x60'
+      ? (this.firstAnswer ?? '\x60\x60\x60openui\nroot = Col([Title("Choose a volume"), slider, send])\n$volume = 40\nslider = Slider($volume, 0, 100, 1, "Volume", "%")\nsend = Button("Explain selection", @ToAssistant("Explain volume", $volume))\n\x60\x60\x60')
       : 'FOLLOW_UP_RECEIVED'
     yield { type: 'block-start', index: 0, blockType: 'text' }
     yield { type: 'text-delta', index: 0, text: answer }
@@ -319,5 +383,49 @@ it('switches between real session scopes and reopens history without automatic f
     expect(JSON.stringify(adapter.calls[2]?.messages)).toContain('Selected data (JSON)')
     expect(JSON.stringify(adapter.calls[2]?.messages)).toContain('100')
     await page.screenshot({ path: resolve(process.env.DSH_OPENUI_EVIDENCE_DIR ?? '.', 'm6-history-followup.png') })
+  } finally { await browser.close(); await scaffold.close() }
+}, 120_000)
+
+
+it('validates official Form and submits only native context and the named form fields', async () => {
+  const code = await readFile(join(process.env.DSH_OPENUI_FIXTURES_DIR!, 'native-form.oui'), 'utf8')
+  const adapter = new FollowUpAdapter('\x60\x60\x60openui\n' + code + '\x60\x60\x60')
+  const scaffold = await launchWebScaffold({ extraInstallAnchors: [join(process.env.DSH_OPENUI_PLUGIN_DIR!, 'package.json')] })
+  const browser = await chromium.launch()
+  try {
+    scaffold.ctx.effect(() => scaffold.ctx.llm.registerAdapter([provider], adapter), 'native form adapter')
+    await scaffold.ctx.agentDefaultModel.saveSelection({ provider, model })
+    await scaffold.ctx.loader.create({ name: 'dsh-openui' })
+    const page = await newEnglishPage(browser)
+    await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
+    await connectFreshWorkspace(page, scaffold.workspaceCwd)
+    const input = page.locator('[data-composer-input]').first()
+    const first = scaffold.whenTurnSettled(60_000)
+    void first.catch(() => undefined)
+    await writeComposerDraft(page, input, 'Show the native form.')
+    await input.press('Enter')
+    const id = await first
+    const fence = page.locator('[data-dsh-openui-fence][data-openui-streaming="false"]').first()
+    const submit = fence.getByRole('button', { name: 'Submit form', exact: true })
+    await submit.click()
+    await fence.getByRole('alert').first().waitFor()
+    expect(await fence.getByRole('button', { name: 'Send follow-up' }).count()).toBe(0)
+    expect(adapter.calls).toHaveLength(1)
+    await fence.getByRole('textbox', { name: /Name/ }).fill('Alice')
+    await fence.getByRole('textbox', { name: /Note/ }).fill('Synthetic note')
+    await submit.click()
+    const confirm = fence.getByRole('region', { name: 'OpenUI follow-up confirmation' })
+    await confirm.waitFor()
+    const message = await confirm.locator('pre').textContent()
+    expect(message).toContain('{"name":"Alice"}')
+    expect(message).toContain('{"noteInput":"Synthetic note"}')
+    expect(message).not.toContain('UNRELATED_FIXTURE_VALUE')
+    await page.screenshot({ path: resolve(process.env.DSH_OPENUI_EVIDENCE_DIR ?? '.', 'native-form-confirm.png'), fullPage: true })
+    const second = scaffold.whenTurnSettled(60_000)
+    void second.catch(() => undefined)
+    await confirm.getByRole('button', { name: 'Send follow-up' }).click()
+    expect(await second).toBe(id)
+    expect(adapter.calls).toHaveLength(2)
+    await page.getByText('FOLLOW_UP_RECEIVED', { exact: true }).waitFor()
   } finally { await browser.close(); await scaffold.close() }
 }, 120_000)

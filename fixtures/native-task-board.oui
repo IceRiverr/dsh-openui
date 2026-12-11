@@ -1,0 +1,8 @@
+root = Col([Title("Production tasks", "lg"), Text("Filter the board, then ask the assistant to explain the visible tasks."), selector, Divider(), count, table, explain])
+$filter = "All"
+tasks = [{name: "Review color", status: "Blocked"}, {name: "Polish subtitles", status: "Blocked"}, {name: "Export preview", status: "Done"}]
+visible = $filter == "All" ? tasks : @Filter(tasks, "status", "==", $filter)
+selector = SegmentedControl($filter, ["All", "Blocked", "Done"])
+count = Text("Showing " + @Count(visible) + " tasks")
+table = Table(["Task", "Status"], @Each(visible, t, [t.name, t.status]))
+explain = Button("Explain selection", @ToAssistant("Explain the visible tasks", {filter: $filter, tasks: visible.name}))

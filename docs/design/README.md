@@ -18,3 +18,7 @@
 状态定义：Proposed（待验证或确认）、Accepted（已确认）、Superseded（被后续决策替代）。修改长期决策时说明证据、取舍和影响。研究证据参见 [research](../research/README.md)。
 
 研究阶段综合建议：[R007 架构决策](../research/r007-architecture-decision.md)。静态研究完成；M0 工程基础设施已通过云端验证，M1 独立浏览器验证通过；M2 已通过固定版本真实 DSH Web 验收；M3 已通过真实宿主流式验收；M4 已通过真实宿主本地响应式交互验收；下一增量 M5 为真实模型生成 UI。
+
+## Phase 2 专题（Accepted direction / implementation pending）
+
+[OpenUI Native Alignment](openui-native-alignment/README.md) — 项目所有者确认的独立重构分支，取代 C1–C6 独立增量合并方案。
