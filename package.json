@@ -13,10 +13,11 @@
     "build": "tsc -p tsconfig.build.json",
     "test": "vitest run tests/parser.test.ts",
     "smoke": "node dist/smoke.js",
-    "check": "npm run typecheck && npm test && npm run build && npm run smoke && npm run build:playground",
+    "check": "npm run typecheck && npm test && npm run build && npm run smoke && npm run build:playground && npm run build:plugin",
     "dev": "vite --host 127.0.0.1",
     "build:playground": "vite build",
-    "test:browser": "playwright test"
+    "test:browser": "playwright test",
+    "build:plugin": "node scripts/build-plugin.mjs"
   },
   "dependencies": {
     "@openuidev/lang-core": "1.3.0",
@@ -33,6 +34,7 @@
     "@types/react": "19.2.2",
     "@types/react-dom": "19.2.2",
     "vite": "7.3.8",
-    "@playwright/test": "1.58.2"
+    "@playwright/test": "1.58.2",
+    "esbuild": "0.28.2"
   }
 }
