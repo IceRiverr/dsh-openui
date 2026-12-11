@@ -115,6 +115,48 @@ describe("native alignment catalog", () => {
 });
 
 import { readFileSync } from "node:fs";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { OpenUIFence } from "../src/client/fence.js";
+import { programFitsLimits, programLimits } from "../src/program-limits.js";
+
+describe("program admission", () => {
+  it("admits ordinary fixtures and incomplete streaming statements", () => {
+    for (const name of ["m4-interaction", "native-dashboard", "native-svg", "native-form"]) {
+      const source = readFileSync(new URL(`../fixtures/${name}.oui`, import.meta.url), "utf8");
+      expect(programFitsLimits(source)).toBe(true);
+      expect(programFitsLimits(source.slice(0, Math.floor(source.length / 2)))).toBe(true);
+    }
+    expect(programFitsLimits('root = Col([Title("Punctuation: []()')).toBe(true);
+  });
+
+  it("bounds source size, total tokens, statement count and expression tokens independently", () => {
+    const title = 'root = Col([Title("A")])';
+    expect(programFitsLimits(title.padEnd(programLimits.characters))).toBe(true);
+    expect(programFitsLimits(title.padEnd(programLimits.characters + 1))).toBe(false);
+    const definitions = Array.from({ length: programLimits.statements }, (_, i) => `v${i} = 0`);
+    expect(programFitsLimits(definitions.join("\n"))).toBe(true);
+    expect(programFitsLimits([title, ...definitions].join("\n"))).toBe(false);
+    const shortList = Array.from({ length: 90 }, () => "0").join(",");
+    const wide = Array.from({ length: 12 }, (_, i) => `v${i} = [${shortList}]`);
+    expect(programFitsLimits(wide[0]!)).toBe(true);
+    expect(programFitsLimits(wide.join("\n"))).toBe(false);
+    const longList = [shortList, shortList, shortList].join(",");
+    expect(programFitsLimits(`v = [${longList}]`)).toBe(false);
+  });
+
+  it("uses the DSH source fallback for rejected input even during streaming", () => {
+    const source = 'root = Col([Title("A")])';
+    for (const code of [source.padEnd(programLimits.characters + 1), "```openui\n" + source + "\n```", "]]>openui:content\n" + source]) {
+      for (const streaming of [true, false]) {
+        const rendered = renderToStaticMarkup(createElement(OpenUIFence, { code, streaming },
+          createElement("pre", null, "DSH source fallback")));
+        expect(rendered).toBe("<pre>DSH source fallback</pre>");
+      }
+    }
+  });
+});
+
 describe("native combined fixtures", () => {
   for (const name of ["native-dashboard", "native-svg", "native-form"]) {
     it("parses " + name, () => {

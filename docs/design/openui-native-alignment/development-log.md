@@ -17,3 +17,7 @@ First alignment head 5c6002a passed [lightweight CI](https://github.com/IceRiver
 ## Drawing and combined fixtures
 
 Native action/form/theme head d612330 passed [lightweight CI](https://github.com/IceRiverr/dsh-openui/actions/runs/48736782233). Review official SVG, CSS and Link implementation; admit Svg and all shapes plus native Link as candidates, retain Image/YouTube/HtmlView exclusions. Add portal-aware streaming capture guard and reject malformed named form payload. New fixtures cover computed dashboard, reactive drawing and native form; add parser, browser and real host acceptance cases. Full browser and real-model tests remain deferred per phase agreement. Next: check lightweight CI, investigate resource limits and finish final acceptance harness (theme, remaining component coverage, performance and live tasks).
+
+## Raw program admission
+
+Drawing and combined fixtures head `bf845b7` passed [lightweight CI](https://github.com/IceRiverr/dsh-openui/actions/runs/48737431689). Added pre-render raw source and token budgets using the official lexer and statement splitter. DSH preserves the Markdown source fallback and the Playground reports rejected input. Fixed the existing host unload assertion to check the current `Col` program, and added a host acceptance case for an over-budget fence alongside a valid fence. Runtime expansion budgets and full browser, DSH and model acceptance remain open. See [security policy](security-policy.md) for the checked limits and remaining coverage.

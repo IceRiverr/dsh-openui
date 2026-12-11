@@ -1,4 +1,5 @@
 import { nativeLibrary } from "../library/native.js";
+import { programLimits } from "../program-limits.js";
 
 // Let OpenUI own syntax, groups, signatures, built-in and library functions.
 // The host supplies only the communication contract and action policy.
@@ -20,7 +21,7 @@ export function buildOpenUIPrompt(): string {
     examples: ["\x60\x60\x60openui\n" + counterExample + "\n\x60\x60\x60"],
     additionalRules: [
       "Use only the listed components and functions. Native Link is for a user-clicked http(s) URL from the user or a reliable source; never fabricate one. Do not automatically fetch external resources or use Query, Mutation, arbitrary JavaScript or unapproved actions.",
-      "Keep each program below 16384 characters. Prefer compact, useful interfaces; ordinary text answers do not need a UI.",
+      `Keep each program within ${programLimits.characters} characters and ${programLimits.statements} statements. Split large inline arrays or expressions into named statements. Prefer compact interfaces; ordinary text answers do not need a UI.`,
     ],
   });
   // In this pinned upstream version the generator's stock action section

@@ -16,7 +16,6 @@ class Boundary extends Component<{ children: ReactNode; source: string }, { fail
 export function RendererView({ source, library, onParseResult, onAction, streaming = false }: {
   source: string; library: Library; streaming?: boolean; onAction?: (event: unknown) => void; onParseResult?: (result: ParseResult | null) => void;
 }) {
-  if (source.length > 16_384) return <p role="alert">Program exceeds the preview limit.</p>;
   return <Boundary source={source}><Renderer library={library} response={source} isStreaming={streaming}
     toolProvider={null} onAction={event => { if (!streaming) onAction?.(event); }} onParseResult={onParseResult} publishObservability={false} /></Boundary>;
 }

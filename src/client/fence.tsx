@@ -1,9 +1,10 @@
-import { useState, useRef, useEffect, useSyncExternalStore, type ReactNode, type SyntheticEvent } from "react";
+import { useState, useRef, useEffect, useMemo, useSyncExternalStore, type ReactNode, type SyntheticEvent } from "react";
 import { ThemeProvider } from "@openuidev/intelligent-ui-library";
 import type { ParseResult } from "@openuidev/react-lang";
 import { RendererView } from "./RendererView.js";
 import { nativeLibrary } from "../library/native.js";
 import { proposeFollowUp, type FollowUp, type SubmitFollowUp } from "./action-bridge.js";
+import { programFitsLimits } from "../program-limits.js";
 
 export interface ThemeSource {
   subscribe(listener: () => void): () => void;
@@ -74,6 +75,7 @@ function ActiveFence({ code, streaming, children, submitFollowUp, themeSource = 
 }
 /** DSH streaming describes the whole document, not just an individual fence. */
 export function OpenUIFence(props: FenceProps) {
-  if (!props.code.trim() || props.code.length > 16_384) return <>{props.children}</>;
+  const accepted = useMemo(() => Boolean(props.code.trim()) && programFitsLimits(props.code), [props.code]);
+  if (!accepted) return <>{props.children}</>;
   return <ActiveFence {...props}/>;
 }

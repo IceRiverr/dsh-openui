@@ -14,7 +14,10 @@ import { connectFreshWorkspace, newEnglishPage, writeComposerDraft } from './sup
 const provider = 'dsh-openui-smoke'
 const model = 'fixed-program'
 const program = 'root = Col([Title("OpenUI host smoke"), Text("Rendered inside DSH")])'
-const reply = 'Before the widget.\n\n```openui\n' + program + '\n```\n\nAfter the widget.\n\n```text\nordinary code\n```'
+const overBudgetRoot = 'root = Col([Title("OpenUI source fallback")])'
+const overBudgetProgram = [overBudgetRoot, ...Array.from({ length: 128 }, (_, i) => `item${i} = 0`)].join('\n')
+const reply = 'Before the widget.\n\n```openui\n' + program + '\n```\n\nAfter the widget.\n\n' +
+  '```openui\n' + overBudgetProgram + '\n```\n\n```text\nordinary code\n```'
 class Adapter extends LlmAdapter {
   requests: GenerateOptions[] = []
   override async listModels(name: string) { return [{ provider: name, id: model, name: model }] }
@@ -26,7 +29,7 @@ class Adapter extends LlmAdapter {
     yield { type: 'finish', reason: { kind: 'stop' } }
   }
 }
-it('loads the built external plugin, renders settled openui fence, and restores source on unload', async () => {
+it('renders admitted OpenUI, falls back for oversized programs, and restores source on unload', async () => {
   const packageDir = process.env.DSH_OPENUI_PLUGIN_DIR
   if (!packageDir) throw new Error('DSH_OPENUI_PLUGIN_DIR is required')
   const scaffold = await launchWebScaffold({ extraInstallAnchors: [join(packageDir, 'package.json')] })
@@ -54,11 +57,13 @@ it('loads the built external plugin, renders settled openui fence, and restores 
     expect(await fence.getByText('Rendered inside DSH', { exact: true }).count()).toBe(1)
     await page.getByText('Before the widget.', { exact: true }).waitFor()
     await page.getByText('After the widget.', { exact: true }).waitFor()
+    await page.locator('pre').filter({ hasText: overBudgetRoot }).waitFor()
+    expect(await page.getByRole('heading', { name: 'OpenUI source fallback', exact: true }).count()).toBe(0)
     await page.locator('pre').filter({hasText:'ordinary code'}).waitFor()
     await page.screenshot({ path: resolve(process.env.DSH_OPENUI_EVIDENCE_DIR ?? '.', 'm2-dsh.png'), fullPage: true })
     scaffold.ctx.loader.remove(entry)
     await fence.waitFor({ state: 'detached', timeout: 15_000 })
-    await page.locator('pre').filter({ hasText: 'root = Stack' }).waitFor({ timeout: 15_000 })
+    await page.locator('pre').filter({ hasText: program }).waitFor({ timeout: 15_000 })
     expect(pageErrors).toEqual([])
   } finally {
     await browser.close()
