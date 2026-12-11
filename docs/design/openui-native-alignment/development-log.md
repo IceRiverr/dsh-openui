@@ -21,3 +21,9 @@ Native action/form/theme head d612330 passed [lightweight CI](https://github.com
 ## Raw program admission
 
 Drawing and combined fixtures head `bf845b7` passed [lightweight CI](https://github.com/IceRiverr/dsh-openui/actions/runs/48737431689). Added pre-render raw source and token budgets using the official lexer and statement splitter. DSH preserves the Markdown source fallback and the Playground reports rejected input. Fixed the existing host unload assertion to check the current `Col` program, and added a host acceptance case for an over-budget fence alongside a valid fence. Runtime expansion budgets and full browser, DSH and model acceptance remain open. See [security policy](security-policy.md) for the checked limits and remaining coverage.
+
+## Runtime collection expansion and evaluation
+
+Added version-checked budget hooks to the installed OpenUI parser, evaluator and React runtime. Lightweight cases exercise real React rendering with normal fixtures, computed lists, nested `@Each` in streaming and final frames, static reference expansion, wide `@Range` and `@Flatten`, sparse `@Bucket`, expensive `@MovingAvg` and rejected reactive state writes. The browser suite now includes the fallback, source replacement and click-time `@Set` behavior for the final acceptance run. See [security policy](security-policy.md) for the limits and remaining measurements.
+
+Local Node 24.24.0 passed a clean offline `npm ci` and the lightweight `npm run check` (27 tests, typecheck, compile, smoke and both builds). Browser, DSH host and live-model acceptance remain deferred.

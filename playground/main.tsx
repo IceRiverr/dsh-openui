@@ -4,7 +4,7 @@ import { createRoot } from "react-dom/client";
 import type { ParseResult } from "@openuidev/react-lang";
 import { nativeLibrary, nativeProgram } from "../src/library/native.js";
 import { officialLibrary, officialProgram } from "../src/library/official-fixture.js";
-import { RendererView } from "../src/client/RendererView.js";
+import { RendererBoundary, RendererView } from "../src/client/RendererView.js";
 import { programFitsLimits } from "../src/program-limits.js";
 import interactionProgram from "../fixtures/m4-interaction.oui?raw";
 import "./style.css";
@@ -32,7 +32,9 @@ function App() {
     <nav aria-label="Fixture library"><button aria-pressed={mode === "native"} onClick={() => { setMode("native"); setResult(null); setStreamStep(-1); }}>Native catalog</button><button aria-pressed={mode === "official"} onClick={() => { setMode("official"); setResult(null); setStreamStep(-1); }}>Official library</button>{mode === "native" && <button onClick={replayStep}>{streamStep === 0 ? "Append chunk" : streamStep === 1 ? "Finish stream" : "Replay stream"}</button>}{mode === "native" && <button onClick={() => { setSource(interactionProgram); setStreamStep(-1); }}>Interaction fixture</button>}</nav>
     <div className="panes"><section><label htmlFor="source">OpenUI Lang</label><textarea id="source" spellCheck={false} value={actual} readOnly={mode === "official"} onChange={e => { setSource(e.target.value); setStreamStep(-1); }} /><p className="hint">{mode === "official" ? "Trusted fixed fixture; arbitrary official-library input is not enabled." : "Edit the native catalog program."}</p></section>
     <section aria-label="Preview"><h3>Preview</h3><div inert={streaming}>
-      {accepted ? <RendererView key={mode} library={mode === "native" ? nativeLibrary : officialLibrary} source={actual} streaming={streaming} onParseResult={setResult}/> :
+      {accepted ? <RendererBoundary source={actual} streaming={streaming}>
+        <RendererView key={mode} library={mode === "native" ? nativeLibrary : officialLibrary} source={actual} streaming={streaming} onParseResult={setResult}/>
+      </RendererBoundary> :
         <p role="alert">Preview requires raw OpenUI Lang within the program limits.</p>}
     </div></section></div>
     <footer aria-live="polite">Diagnostics: {accepted && result ? result.meta.errors.length : "—"} errors</footer>

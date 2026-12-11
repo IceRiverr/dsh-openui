@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createParser, createStreamingParser } from "@openuidev/lang-core";
+import { createParser, createStore, createStreamingParser, resolveStateField } from "@openuidev/lang-core";
 import { smokeProgram, smokeSchema } from "../src/smoke-schema.js";
 
 describe("published OpenUI parser contract", () => {
@@ -177,5 +177,73 @@ describe("native combined fixtures", () => {
   it("fails closed for malformed named form data", () => {
     expect(proposeFollowUp({ type: "continue_conversation", humanFriendlyMessage: "Submit", params: {}, formName: "contact",
       formState: { contact: { note: { value: "x".repeat(5000) } } } })).toBeNull();
+  });
+});
+
+describe("OpenUI runtime budgets", () => {
+  const render = (code: string, streaming = false) =>
+    renderToStaticMarkup(createElement(OpenUIFence, { code, streaming }));
+
+  it("renders native fixtures and small computed collections through the production renderer", () => {
+    for (const name of ["native-dashboard", "native-svg", "native-form"]) {
+      const source = readFileSync(new URL(`../fixtures/${name}.oui`, import.meta.url), "utf8");
+      expect(render(source)).toContain("data-dsh-openui-fence");
+    }
+    const source = 'root = Col(@Each(@Range(0, 3), i, Text("Item " + i)))';
+    expect(render(source)).toContain("Item 0");
+    expect(render(source)).toContain("Item 2");
+    expect(render('root = Col([Text("Size " + @Count(@Range(0, 512)))])')).toContain("Size 512");
+  });
+
+  it("charges nested Each expansions before rendering, including in cumulative streaming frames", () => {
+    const source = [
+      "root = Col(@Each(rows, i, Col(@Each(rows, j, Text(i + j)))))",
+      "rows = @Range(0, 40)",
+    ].join("\n");
+    expect(programFitsLimits(source)).toBe(true);
+    expect(() => render(source, true)).toThrow("OpenUI budget exceeded: collection iterations");
+    expect(() => render(source)).toThrow("OpenUI budget exceeded: collection iterations");
+    expect(render(source.replace("40", "3"))).toContain("data-dsh-openui-fence");
+  });
+
+  it.each([
+    ["@Range(0, 513)", "collection size"],
+    ["@Range(0, 20000)", "collection size"],
+    ["@Flatten(@Each(@Range(0, 16), i, @Range(0, 40)))", "collection size"],
+    ["@MovingAvg(@Range(0, 300), \"\", 300)", "evaluation work"],
+    ["@Bucket([{d: \"1900-01-01\"}, {d: \"2026-01-01\"}], \"d\", \"day\", \"\", \"avg\")", "collection iterations"],
+  ])("charges %s even when only the result length is rendered", (expression, limit) => {
+    const source = `root = Col([Text("" + @Count(${expression}))])`;
+    expect(programFitsLimits(source)).toBe(true);
+    expect(() => render(source)).toThrow(`OpenUI budget exceeded: ${limit}`);
+  });
+
+  it("counts reused static components by their expanded occurrences", () => {
+    const rows = ['v0 = Text("Leaf")'];
+    for (let i = 1; i <= 8; i++) rows.push(`v${i} = Col([v${i - 1}, v${i - 1}])`);
+    const source = ["root = Col([v8])", ...rows].join("\n");
+    expect(programFitsLimits(source)).toBe(true);
+    expect(() => render(source)).toThrow("OpenUI budget exceeded: rendered components");
+  });
+
+  it("bounds computed text before joining it", () => {
+    const source = 'root = Col([Text(@Replace(input, "a", replacement))])\n' +
+      `input = "${"a".repeat(200)}"\nreplacement = "${"b".repeat(200)}"`;
+    expect(programFitsLimits(source)).toBe(true);
+    expect(() => render(source)).toThrow("OpenUI budget exceeded: text length");
+  });
+
+  it("preserves bound state when a reactive assignment exceeds its budget", () => {
+    const store = createStore();
+    const field = resolveStateField("input",
+      { __reactive: "assign", target: "$items", expr: { k: "StateRef", n: "$value" } },
+      store, { getState: name => store.get(name), resolveRef: () => null },
+      () => null, () => {});
+    field.setValue([1, 2]);
+    expect(store.get("$items")).toEqual([1, 2]);
+    field.setValue(Array(513).fill(0));
+    expect(store.get("$items")).toEqual([1, 2]);
+    field.setValue([3]);
+    expect(store.get("$items")).toEqual([3]);
   });
 });

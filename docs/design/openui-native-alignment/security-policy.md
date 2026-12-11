@@ -4,7 +4,7 @@
 
 ## Source review and remaining limits
 
-SVG uses fixed geometry props, finite numeric coercion, restricted path/points/transform strings and shared CSS checks; no arbitrary SVG markup, script, resource element or event handler. Upstream CSS helper rejects url/image/var/etc and constrains lengths, and Markdown/Link use http(s) navigation; KaTeX is configured trust:false. Reuse these mechanisms instead of copying sanitizers. Link navigation is now a candidate only on a trusted user gesture; @OpenUrl remains disabled. React capture guards cover streaming interaction in portals (outside the inert DOM subtree). Source-level observation does not prove resistance to pathological nesting, expensive evaluation, large generated DOM or all portal interactions. The current source cap alone is insufficient for nested @Each or large computed collections; evaluate official public limits/hooks and decide further mitigation before final acceptance. Functions' MAX_ITEMS=10000 in helpers is not a global evaluator budget. No resource-limit claim is made.
+SVG uses fixed geometry props, finite numeric coercion, restricted path/points/transform strings and shared CSS checks. The upstream CSS helper rejects url/image/var/etc and constrains lengths. Markdown/Link use http(s) navigation and KaTeX sets trust:false. Link navigation requires a trusted user gesture. @OpenUrl remains disabled. React capture guards cover streaming interaction in portals outside the inert DOM subtree.
 
 Evidence: [SVG helpers](https://github.com/thesysdev/openui/blob/1d57534909714a1006ad5614444a6bfb3532dc1d/packages/libraries/intelligent-ui/src/lib/Svg/helpers.ts), [CSS](https://github.com/thesysdev/openui/blob/1d57534909714a1006ad5614444a6bfb3532dc1d/packages/libraries/intelligent-ui/src/shared/props.ts), [URL](https://github.com/thesysdev/openui/blob/1d57534909714a1006ad5614444a6bfb3532dc1d/packages/libraries/intelligent-ui/src/shared/url.ts), [functions helpers](https://github.com/thesysdev/openui/blob/1d57534909714a1006ad5614444a6bfb3532dc1d/packages/libraries/intelligent-ui/src/lib/functions/helpers.ts).
 
@@ -12,6 +12,23 @@ Evidence: [SVG helpers](https://github.com/thesysdev/openui/blob/1d57534909714a1
 
 The installed React Renderer 1.3.0 exposes diagnostics and provider hooks but no work or collection budget. DSH passes the raw Markdown fence body. The adapter checks it with the official `autoClose`, `tokenize` and `split` exports before mounting the Renderer. It rejects OpenUI stored-message markers and nested Markdown fence lines so a second envelope cannot change which program the Renderer receives. The initial limits are 16,384 UTF-16 units, 2,048 lexer tokens, 128 statements and 384 tokens per statement. The limits apply to each cumulative streaming update and to the Playground editor. Rejected DSH fences display source using the host fallback. Regression cases cover incomplete input and the existing executable native fixtures.
 
-These checks bound source size and per-statement parser input. Expanded references, runtime collection sizes, function evaluation, generated DOM and multiple fences per message still need separate analysis and acceptance. The current values are provisional until measured against representative programs.
-
 Evidence: [Renderer API](https://www.openui.com/docs/openui-lang/renderer), [pinned parser exports](https://github.com/thesysdev/openui/blob/1d57534909714a1006ad5614444a6bfb3532dc1d/packages/lang-core/src/index.ts), [pinned runtime](https://github.com/thesysdev/openui/blob/1d57534909714a1006ad5614444a6bfb3532dc1d/packages/lang-core/src/runtime/renderer/runtime.ts).
+
+## Runtime budgets
+
+`npm ci` applies a version-checked install patch to the published JavaScript of lang-core 1.3.0, react-lang 1.3.0 and intelligent-ui-library 0.0.6. The patch attaches counters to the existing implementation and checks exact anchors at install time. Recheck those anchors and the budget cases when upgrading any of the three packages. See [the patch](../../../scripts/patch-openui.mjs) and [the limits](../../../scripts/openui-budget.cjs).
+
+| Limit | Initial value | Scope |
+| --- | ---: | --- |
+| Collection width | 512 | An array or an inspected object's own values |
+| Expansion iterations | 1,024 | Cumulative `@Each` items and `@Bucket` periods per budget |
+| Evaluation work | 32,768 | AST and value visits, text size and selected loops inside official functions |
+| Depth | 64 | Recursive expression evaluation and inspected values |
+| Rendered OpenUI components | 256 | Expanded occurrences in the evaluated root, including reused references |
+| Text length | 32,768 UTF-16 units | One computed string |
+
+Each fence receives fresh budgets for parser materialization and render evaluation, including streaming updates and reactive re-renders. Collection expansion spends its budget before mapping. `@Range` and `@Flatten` check size before allocating, and `@Join` and `@Replace` check result length before joining. `@Bucket` spends budget on empty periods as well as occupied ones. Tool-free React rendering skips Query/Mutation evaluation.
+
+An exhausted parse or render budget shows the source fallback. `@Set` steps in one action share a budget. If a step exceeds it, that step keeps its previous value and later steps are skipped. Earlier completed steps retain their effects. A rejected reactive assignment also preserves its previous value.
+
+These values are provisional. Full acceptance still needs to measure browser time and actual DOM size, including components with internal expansion such as tables and charts, plus aggregate work across multiple fences and streaming updates.

@@ -106,3 +106,22 @@ test("reactive SVG draws with official geometry and does not fetch a resource", 
   await page.screenshot({ path: "test-results/native-svg.png", fullPage: true });
   expect(external).toEqual([]);
 });
+
+test("falls back for oversized render work and rejects oversized local actions", async ({ page }) => {
+  await page.goto("/");
+  const source = page.getByLabel("OpenUI Lang");
+  const preview = page.getByRole("region", { name: "Preview" });
+  await source.fill("root = Col(@Each(rows, i, Col(@Each(rows, j, Text(i + j)))))\nrows = @Range(0, 40)");
+  await expect(preview.getByLabel("Source fallback")).toContainText("@Each");
+
+  await source.fill([
+    'root = Col([Text("Size " + @Count($items)), Button("Grow", @Set($items, @Range(0, 513))), Button("Set small", @Set($items, [1, 2]))])',
+    '$items = [0]',
+  ].join("\n"));
+  await expect(preview.getByText("Size 1", { exact: true })).toBeVisible();
+  await preview.getByRole("button", { name: "Grow" }).click();
+  await expect(preview.getByRole("status")).toContainText("exceeded the OpenUI evaluation budget");
+  await expect(preview.getByText("Size 1", { exact: true })).toBeVisible();
+  await preview.getByRole("button", { name: "Set small" }).click();
+  await expect(preview.getByText("Size 2", { exact: true })).toBeVisible();
+});

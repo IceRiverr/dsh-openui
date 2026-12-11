@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect, useMemo, useSyncExternalStore, type ReactNode, type SyntheticEvent } from "react";
 import { ThemeProvider } from "@openuidev/intelligent-ui-library";
 import type { ParseResult } from "@openuidev/react-lang";
-import { RendererView } from "./RendererView.js";
+import { RendererBoundary, RendererView } from "./RendererView.js";
 import { nativeLibrary } from "../library/native.js";
 import { proposeFollowUp, type FollowUp, type SubmitFollowUp } from "./action-bridge.js";
 import { programFitsLimits } from "../program-limits.js";
@@ -77,5 +77,7 @@ function ActiveFence({ code, streaming, children, submitFollowUp, themeSource = 
 export function OpenUIFence(props: FenceProps) {
   const accepted = useMemo(() => Boolean(props.code.trim()) && programFitsLimits(props.code), [props.code]);
   if (!accepted) return <>{props.children}</>;
-  return <ActiveFence {...props}/>;
+  return <RendererBoundary source={props.code} streaming={props.streaming} fallback={props.children}>
+    <ActiveFence {...props}/>
+  </RendererBoundary>;
 }
