@@ -38,3 +38,39 @@ test("replays an incremental forward reference and retains the first rendered he
   await expect(page.getByText("Diagnostics: 0 errors")).toBeVisible();
   await expect(title).toHaveAttribute("data-retained", "yes");
 });
+
+test("official local controls update dependent values, preserve state and reset without external requests", async ({ page }) => {
+  const external: string[] = [];
+  const errors: string[] = [];
+  await page.route("**/*", async route => {
+    if (!route.request().url().startsWith("http://127.0.0.1:4173/")) {
+      external.push(route.request().url()); await route.abort();
+    } else await route.continue();
+  });
+  page.on("pageerror", error => errors.push(error.message));
+  await page.goto("/");
+  await page.getByRole("button", { name: "Interaction fixture" }).click();
+  const preview = page.getByRole("region", { name: "Preview" });
+  await expect(preview.getByText("Count: 3", { exact: true })).toBeVisible();
+  await preview.getByRole("button", { name: "Increment", exact: true }).click();
+  await expect(preview.getByText("Count: 4", { exact: true })).toBeVisible();
+  await preview.getByRole("slider", { name: "Volume" }).press("End");
+  await expect(preview.getByText("Volume: 100", { exact: true })).toBeVisible();
+  await preview.getByRole("checkbox", { name: "Implement", exact: true }).click();
+  await expect(preview.getByText("Completed: 2 / 3", { exact: true })).toBeVisible();
+  const editor = page.getByLabel("OpenUI Lang");
+  const code = await editor.inputValue();
+  await editor.fill(code.replace("completedReadout, reset])", "completedReadout, reset, extra])") + '\nextra = Text("Additional content")\n');
+  await expect(preview.getByText("Additional content", { exact: true })).toBeVisible();
+  await expect(preview.getByText("Count: 4", { exact: true })).toBeVisible();
+  await expect(preview.getByText("Volume: 100", { exact: true })).toBeVisible();
+  await expect(preview.getByText("Completed: 2 / 3", { exact: true })).toBeVisible();
+  await page.screenshot({ path: "test-results/m4-interaction.png", fullPage: true });
+  await preview.getByRole("button", { name: "Reset", exact: true }).click();
+  await expect(preview.getByText("Count: 3", { exact: true })).toBeVisible();
+  await expect(preview.getByText("Volume: 40", { exact: true })).toBeVisible();
+  await expect(preview.getByText("Completed: 1 / 3", { exact: true })).toBeVisible();
+  await expect(page.getByText("Diagnostics: 0 errors")).toBeVisible();
+  expect(external).toEqual([]);
+  expect(errors).toEqual([]);
+});
