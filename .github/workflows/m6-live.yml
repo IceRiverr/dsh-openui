@@ -1,7 +1,7 @@
 name: M6 live DeepSeek follow-up acceptance
 on:
   push:
-    branches: ["dev/m6-action-bridge"]
+    branches: ["dev/openui-acceptance-20261211"]
     paths:
       - ".github/workflows/m6-live.yml"
       - "tests/dsh/live-followup.e2e.ts"

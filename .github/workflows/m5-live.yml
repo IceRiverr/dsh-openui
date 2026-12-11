@@ -1,7 +1,7 @@
 name: M5 live DeepSeek browser acceptance
 on:
   push:
-    branches: ["dev/m5-generation"]
+    branches: ["dev/openui-acceptance-20261211"]
     paths:
       - ".github/workflows/m5-live.yml"
       - "tests/dsh/live-generation.e2e.ts"
