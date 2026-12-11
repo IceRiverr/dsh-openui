@@ -10,3 +10,7 @@
 
 - OpenUI pinned 1d57534909714a1006ad5614444a6bfb3532dc1d: packages/lang-core/src/runtime/renderer/actions.ts、parser/builtins.ts。
 - DSH pinned da0d9842537f4ce472691d53ad9467eaa5a0b0a8: packages/api/session-controller/src/client/contract/session.ts、snapshot.ts；packages/client/ui-conversation/src/client/contract/input.ts；packages/client/ui-chat/src/client/contract/slots.ts。
+
+## 已验证基线与补充门禁
+
+初版 `0334e9f` 的[标准 CI](https://github.com/IceRiverr/dsh-openui/actions/runs/48729610609)及[真实宿主 CI](https://github.com/IceRiverr/dsh-openui/actions/runs/48729610596)通过。补充提交加入原生在线 DeepSeek 六组（数值/对象各三次，确认、取消、双击、第二轮文本）和固定宿主 Session 切换/重载专项用例；最新 head 必须重新通过标准、宿主和 live 三套验收。此前的成功不能代替新测试。后续候选：[C1 Core Layout](c1-core-layout.md)。
