@@ -8,7 +8,7 @@ A lightweight, streaming-first generative UI plugin for [DeepSeek Harness](https
 
 ## Status / 项目状态
 
-**Phase 0 — 静态研究已归档；Phase 1 — M0–M5 已通过技术验证；下一增量 M6（Agent Action Bridge）**
+**Phase 0 — 静态研究已归档；Phase 1 — M0–M6 已通过概念验证；M6 已合入并通过主干回归**
 
 M2 已构建可由固定 DSH 0.2.3-alpha.4 源码环境加载的最小实验插件；尚无正式发布版本，尚未确认广泛的宿主兼容范围。不要把计划中的能力理解为已实现功能。
 
@@ -31,8 +31,8 @@ M2 已构建可由固定 DSH 0.2.3-alpha.4 源码环境加载的最小实验插�
 | 阶段 | 目标 | 状态 |
 | --- | --- | --- |
 | Phase 0 | 研究、架构决策与技术验证设计 | Static research completed |
-| Phase 1 | 最小 DSH 插件：Markdown 内嵌、流式渲染、响应式状态、Agent 交互 | M0–M5 validated; M6 in development |
-| Phase 2 | 可靠性、主题、组件扩展、持久化与发布 | Planned |
+| Phase 1 | 最小 DSH 插件：Markdown 内嵌、流式渲染、响应式状态、Agent 交互 | M0–M6 validated |
+| Phase 2 | OpenUI Native Alignment | 独立[重构分支](https://github.com/IceRiverr/dsh-openui/tree/refactor/openui-native-alignment)开发中，未合入 |
 
 独立 Artifact 编辑器、版本管理、模板市场等不属于当前最小验证范围。
 
@@ -50,6 +50,8 @@ M2 已构建可由固定 DSH 0.2.3-alpha.4 源码环境加载的最小实验插�
 - [M2 DSH 宿主验证](docs/design/m2-dsh-plugin.md)
 - [M3 流式渲染验证](docs/design/m3-streaming.md)
 - [M4 响应式交互验证](docs/design/m4-interactivity.md)
+- [M5 真实模型生成验证](docs/design/m5-generation.md)
+- [M6 受控 Agent 双向交互验证](docs/design/m6-action-bridge.md)
 - [开发工作流与自主合并](docs/development/development-workflow.md) — 默认 Merge Commit，临时分支验收后清理；指定长期分支独立维护
 
 ## References / 参考项目
