@@ -62,6 +62,8 @@ it('compares real DeepSeek prefix cache across DSH sessions and workspaces', asy
   }
   try {
     for (let workspace = 1; workspace <= 3; workspace++) {
+      // The scaffold recreates this symlink on every boot even with a shared home.
+      await rm(join(harnessHome, 'profiles', 'scaffold', 'node_modules', 'dsh-openui'), { force: true })
       const scaffold = await launchWebScaffold({ harnessHome, extraInstallAnchors: [join(process.env.DSH_OPENUI_PLUGIN_DIR!, 'package.json')] })
       let browser: Awaited<ReturnType<typeof chromium.launch>> | undefined
       try {
