@@ -8,7 +8,7 @@ A lightweight, streaming-first generative UI plugin for [DeepSeek Harness](https
 
 ## Status / 项目状态
 
-**Phase 0 — 静态研究已归档；Phase 1 — M0–M5 已通过技术验证；下一增量 M6（Agent Action Bridge）**
+**Phase 0 — 静态研究已归档；Phase 1 — M0–M6 已通过概念验证；Phase 2 — Native Alignment 已合入并通过基本可用性验收。**
 
 M2 已构建可由固定 DSH 0.2.3-alpha.4 源码环境加载的最小实验插件；尚无正式发布版本，尚未确认广泛的宿主兼容范围。不要把计划中的能力理解为已实现功能。
 
@@ -31,8 +31,9 @@ M2 已构建可由固定 DSH 0.2.3-alpha.4 源码环境加载的最小实验插�
 | 阶段 | 目标 | 状态 |
 | --- | --- | --- |
 | Phase 0 | 研究、架构决策与技术验证设计 | Static research completed |
-| Phase 1 | 最小 DSH 插件：Markdown 内嵌、流式渲染、响应式状态、Agent 交互 | M0–M5 validated; M6 in development |
-| Phase 2 | 可靠性、主题、组件扩展、持久化与发布 | Planned |
+| Phase 1 | 最小 DSH 插件：Markdown 内嵌、流式渲染、响应式状态、Agent 交互 | M0–M6 validated |
+| Phase 2 | OpenUI Native Alignment | PR #13 merged; basic usability validated |
+| Phase 3 | 生产就绪：完整组件、主题、窄屏、性能及发布准备 | 后续；未完成 |
 
 独立 Artifact 编辑器、版本管理、模板市场等不属于当前最小验证范围。
 
@@ -50,6 +51,8 @@ M2 已构建可由固定 DSH 0.2.3-alpha.4 源码环境加载的最小实验插�
 - [M2 DSH 宿主验证](docs/design/m2-dsh-plugin.md)
 - [M3 流式渲染验证](docs/design/m3-streaming.md)
 - [M4 响应式交互验证](docs/design/m4-interactivity.md)
+- [M5 真实模型生成验证](docs/design/m5-generation.md)
+- [M6 受控 Agent 双向交互验证](docs/design/m6-action-bridge.md)
 - [开发工作流与自主合并](docs/development/development-workflow.md) — 默认 Merge Commit，临时分支验收后清理；指定长期分支独立维护
 
 ## References / 参考项目
@@ -68,4 +71,4 @@ MIT. See [LICENSE](LICENSE).
 
 ## Phase 2 — OpenUI Native Alignment
 
-M0–M6 概念验证已完成分支验收并合并。下一阶段使用独立分支 `refactor/openui-native-alignment`，优先直接对齐官方组件、Schema、Functions、Prompt、Actions 和 Theme；不保留概念验证期的自定义组件兼容层。完整验收后整体合并。参见 [专题设计](docs/design/openui-native-alignment/README.md)。
+M0–M6 概念验证已完成主干验收。独立 Native Alignment 分支已通过基本可用性验收，并由 [PR #13](https://github.com/IceRiverr/dsh-openui/pull/13) 普通合入 main；[标准 CI](https://github.com/IceRiverr/dsh-openui/actions/runs/48750253455) 和 [真实宿主 CI](https://github.com/IceRiverr/dsh-openui/actions/runs/48750253465) 均通过。完整组件、主题、窄屏和性能矩阵仍待验证；尚非正式发布。参见 [专题设计](docs/design/openui-native-alignment/README.md)。
