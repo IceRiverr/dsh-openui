@@ -1,6 +1,6 @@
 # Research Index / 研究索引
 
-更新：2026-12-11。R000–R008 静态研究已归档。M0–M6 已有运行时验收；Native Alignment 基本可用性实验已通过，完整组件矩阵仍待验证。研究完成不代表对应功能已实现或兼容性通过。
+更新：2026-12-12。R000–R009 静态研究已归档。M0–M6 已有运行时验收；Native Alignment 基本可用性实验已通过，完整组件矩阵仍待验证。研究完成不代表对应功能已实现或兼容性通过。
 
 | ID | 研究 | 状态 |
 | --- | --- | --- |
@@ -13,6 +13,7 @@
 | R006 | [流式渲染与交互](r006-streaming-interactivity.md) | 静态研究完成；fixtures 待运行 |
 | R007 | [综合架构决策](r007-architecture-decision.md) | 静态研究完成；基础架构已开展验证 |
 | R008 | [组件目录与能力策略](r008-component-catalog-capability-strategy.md) | 静态研究完成；24 个默认候选与 Benchmark 待验证 |
+| R009 | [OpenUI Lang 1.0 能力审计：FSM 样本](r009-openui-lang-capability-audit.md) | Playground 实测完成；真实 DSH 对话桥与流式矩阵待验证 |
 
 ## 下一步
 

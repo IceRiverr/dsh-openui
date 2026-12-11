@@ -1,0 +1,20 @@
+root = Col([Title("有限状态机实验", "lg"), intro, machine])
+intro = Text("闸机只有两个状态：Locked 与 Unlocked。投币解锁，推动后重新锁定。", "sm", "muted")
+machine = Card([nodes, status, controls, Divider(), historyTitle, historyBlock, analyze], "outline", 3, 4)
+$state = "Locked"
+$events = []
+nodes = Row([locked, arrow, unlocked], 3, "center")
+locked = Box([Text("Locked", "md", null, "semibold"), Text($state == "Locked" ? "● 当前状态" : "○ 待切换", "xs", "muted")], "col", 1, 3, $state == "Locked" ? "info" : "surface", "md", true)
+arrow = Text("⇄", "lg", "muted")
+unlocked = Box([Text("Unlocked", "md", null, "semibold"), Text($state == "Unlocked" ? "● 当前状态" : "○ 待切换", "xs", "muted")], "col", 1, 3, $state == "Unlocked" ? "success" : "surface", "md", true)
+status = Text("当前状态：" + $state, "lg", null, "semibold")
+controls = Row([coin, push, reset], 2, "start", "start", true)
+coin = Button("投币 Coin", Action([@Set($events, @Append($events, $state + " → Coin → Unlocked")), @Set($state, "Unlocked")]), "solid", "primary")
+push = Button("推动 Push", Action([@Set($events, @Append($events, $state + " → Push → Locked")), @Set($state, "Locked")]), "solid", "primary")
+reset = Button("重置", @Reset($state, $events), "outline")
+historyTitle = Label("事件历史")
+historyBlock = @Count($events) == 0 ? emptyHistory : history
+emptyHistory = Text("还没有事件", "sm", "muted")
+history = List($events, "bullet", true)
+analyze = Button("让 AI 分析当前状态机", @ToAssistant("请分析这个闸机状态机的运行情况", {state: $state, events: $events}), "soft", "primary")
+

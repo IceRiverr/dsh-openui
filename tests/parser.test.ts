@@ -56,6 +56,8 @@ describe("M5 generation contract", () => {
     for (const c of Object.values(nativeLibrary.toSpec().components)) {
       expect(prompt).toContain(c.signature);
     }
+    expect(prompt).toContain("complete registered catalog");
+    expect(prompt).not.toContain("TextContent");
     const example = prompt.split("\x60\x60\x60openui\n")[1]?.split("\n\x60\x60\x60")[0];
     expect(example).toBeTruthy();
     const result = createParser(nativeLibrary.toJSONSchema(), "Col").parse(example!);
@@ -164,7 +166,7 @@ import { programFitsLimits, programLimits } from "../src/program-limits.js";
 
 describe("program admission", () => {
   it("admits ordinary fixtures and incomplete streaming statements", () => {
-    for (const name of ["m4-interaction", "native-dashboard", "native-svg", "native-form"]) {
+    for (const name of ["m4-interaction", "native-dashboard", "native-svg", "native-form", "fsm-turnstile", "fsm-explosion", "fsm-character", "fsm-graph"]) {
       const source = readFileSync(new URL(`../fixtures/${name}.oui`, import.meta.url), "utf8");
       expect(programFitsLimits(source)).toBe(true);
       expect(programFitsLimits(source.slice(0, Math.floor(source.length / 2)))).toBe(true);
@@ -200,7 +202,7 @@ describe("program admission", () => {
 });
 
 describe("native combined fixtures", () => {
-  for (const name of ["native-dashboard", "native-svg", "native-form"]) {
+  for (const name of ["native-dashboard", "native-svg", "native-form", "fsm-turnstile", "fsm-explosion", "fsm-character", "fsm-graph"]) {
     it("parses " + name, () => {
       const source = readFileSync(new URL("../fixtures/" + name + ".oui", import.meta.url), "utf8");
       const result = createParser(nativeLibrary.toJSONSchema(), "Col").parse(source);
@@ -209,6 +211,11 @@ describe("native combined fixtures", () => {
       expect(result.meta.errors).toEqual([]);
     });
   }
+  it("rejects the official docs library vocabulary as unregistered", () => {
+    const result = createParser(nativeLibrary.toJSONSchema(), "Col").parse('root = Card([TextContent("x")])');
+    expect(result.meta.errors.map(error => error.code)).toContain("unknown-component");
+    expect(result.meta.errors[0]?.message).toContain('"TextContent"');
+  });
   it("keeps automatic media and executable HTML outside the production catalog", () => {
     expect([...pendingReview].sort()).toEqual(["HtmlView", "Image", "YouTube"]);
     for (const name of pendingReview) expect(nativeLibrary.components[name]).toBeUndefined();

@@ -33,7 +33,7 @@ export function buildOpenUIPrompt(): string {
     toolCalls: false, bindings: true, builtinFunctions: true, inlineMode: false, editMode: false,
     examples: ["\x60\x60\x60openui\n" + counterExample + "\n\x60\x60\x60"],
     additionalRules: [
-      "Use only the listed components and functions. Native Link is for a user-clicked http(s) URL from the user or a reliable source; never fabricate one. Do not automatically fetch external resources or use Query, Mutation, arbitrary JavaScript or unapproved actions.",
+      "Use only the listed components and functions. Those signatures are the complete registered catalog: a name from another OpenUI library or an older docs example is unregistered and is dropped, not aliased. Native Link is for a user-clicked http(s) URL from the user or a reliable source; never fabricate one. Do not automatically fetch external resources or use Query, Mutation, arbitrary JavaScript or unapproved actions.",
       `Keep each program within ${programLimits.characters} characters and ${programLimits.statements} statements. Split large inline arrays or expressions into named statements. Prefer compact interfaces; ordinary text answers do not need a UI.`,
       "Keep computed lists and repeated components small. Use @Take before @Each when displaying a subset of a list and avoid deeply nested loops.",
     ],
