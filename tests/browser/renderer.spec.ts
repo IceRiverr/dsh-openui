@@ -1,0 +1,24 @@
+import { test, expect } from "@playwright/test";
+test("renders real minimal and official components without external requests", async ({ page }) => {
+  const external: string[] = [];
+  const errors: string[] = [];
+  await page.route("**/*", async route => {
+    if (!route.request().url().startsWith("http://127.0.0.1:4173/")) {
+      external.push(route.request().url()); await route.abort();
+    } else await route.continue();
+  });
+  page.on("pageerror", e => errors.push(e.message));
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Hello, OpenUI" })).toBeVisible();
+  await expect(page.getByText("Rendered by the official runtime.")).toBeVisible();
+  await expect(page.getByText("Diagnostics: 0 errors")).toBeVisible();
+  await page.getByLabel("OpenUI Lang").fill('root = Stack([Title("Edited fixture")])');
+  await expect(page.getByRole("heading", { name: "Edited fixture" })).toBeVisible();
+  await page.getByRole("button", { name: "Official library" }).click();
+  await expect(page.getByText("Official library works", { exact: true })).toBeVisible();
+  await expect(page.getByText("This is a trusted fixed fixture.", { exact: true })).toBeVisible();
+  await expect(page.getByText("Diagnostics: 0 errors")).toBeVisible();
+  await page.screenshot({ path: "test-results/m1-official.png", fullPage: true });
+  expect(external).toEqual([]);
+  expect(errors).toEqual([]);
+});

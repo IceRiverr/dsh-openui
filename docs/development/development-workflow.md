@@ -82,10 +82,10 @@ GitHub 的全局 Automatically delete head branches 不作为默认设置：我�
 | 增量 | 建议分支 | 主要验收 |
 | --- | --- | --- |
 | M0 | dev/m0-foundation | 真实依赖安装、锁文件、类型检查、Parser 测试、构建与执行 |
-| M1 | dev/m1-renderer | 独立浏览器真实 OpenUI Renderer 渲染 |
-| M2 | dev/m2-interactivity | 本地响应式状态与交互 |
-| M3 | dev/m3-streaming | 流式渲染与状态保持 |
-| M4 | dev/m4-dsh-plugin | 真实 DSH 宿主加载和内嵌渲染 |
+| M1 | dev/m1-renderer | 独立浏览器真实 OpenUI Renderer 与官方组件库验证 |
+| M2 | dev/m2-dsh-plugin | 真实 DSH 插件加载及原生 fence |
+| M3 | dev/m3-streaming | DSH 端到端流式渲染与状态保持 |
+| M4 | dev/m4-interactivity | 真实宿主内响应式状态与基础交互 |
 | M5 | dev/m5-generation | 真实模型生成 UI |
 | M6 | dev/m6-action-bridge | 受控 Agent 双向交互 |
 | M7 | dev/m7-hardening | 生命周期、安全、可靠性及打包；发布另行授权 |

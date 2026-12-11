@@ -46,6 +46,7 @@ A lightweight, streaming-first generative UI plugin for [DeepSeek Harness](https
 - [初步架构](docs/design/architecture.md)
 - [最小技术验证计划](docs/design/mvp-validation.md)
 - [M0 开发基础设施](docs/design/m0-foundation.md)
+- [M1 Renderer 验证](docs/design/m1-renderer.md)
 - [开发工作流与自主合并](docs/development/development-workflow.md) — 默认 Merge Commit，临时分支验收后清理；指定长期分支独立维护
 
 ## References / 参考项目
