@@ -16,8 +16,10 @@ const model = 'fixed-program'
 const program = 'root = Stack([Title("OpenUI host smoke"), Text("Rendered inside DSH")])'
 const reply = 'Before the widget.\n\n```openui\n' + program + '\n```\n\nAfter the widget.\n\n```text\nordinary code\n```'
 class Adapter extends LlmAdapter {
+  requests: GenerateOptions[] = []
   override async listModels(name: string) { return [{ provider: name, id: model, name: model }] }
   override async *stream(_options: GenerateOptions): AsyncIterable<StreamChunk> {
+    this.requests.push(_options)
     yield { type: 'block-start', index: 0, blockType: 'text' }
     yield { type: 'text-delta', index: 0, text: reply }
     yield { type: 'block-end', index: 0, block: { type: 'text', text: reply } }
@@ -30,7 +32,8 @@ it('loads the built external plugin, renders settled openui fence, and restores 
   const scaffold = await launchWebScaffold({ extraInstallAnchors: [join(packageDir, 'package.json')] })
   const browser = await chromium.launch()
   try {
-    scaffold.ctx.effect(() => scaffold.ctx.llm.registerAdapter([provider], new Adapter()), 'dsh-openui smoke adapter')
+    const adapter = new Adapter()
+    scaffold.ctx.effect(() => scaffold.ctx.llm.registerAdapter([provider], adapter), 'dsh-openui smoke adapter')
     await scaffold.ctx.agentDefaultModel.saveSelection({ provider, model })
     const entry = await scaffold.ctx.loader.create({ name: 'dsh-openui' })
     const page = await newEnglishPage(browser)
@@ -44,6 +47,8 @@ it('loads the built external plugin, renders settled openui fence, and restores 
     await writeComposerDraft(page, input, 'Show the fixed OpenUI fixture.')
     await input.press('Enter')
     await settled
+    expect(adapter.requests).toHaveLength(1)
+    expect(JSON.stringify(adapter.requests[0]?.messages)).toContain('DSH OpenUI local UI (experimental)')
     const fence = page.locator('[data-dsh-openui-fence]')
     await fence.getByRole('heading', { name: 'OpenUI host smoke' }).waitFor({ timeout: 15_000 })
     expect(await fence.getByText('Rendered inside DSH', { exact: true }).count()).toBe(1)

@@ -45,3 +45,21 @@ describe("published OpenUI parser contract", () => {
     );
   });
 });
+
+import { buildOpenUIPrompt } from "../src/host/prompt.js";
+import { minimalLibrary } from "../src/library/minimal.js";
+
+describe("M5 generation contract", () => {
+  it("uses the actual allowlisted signatures and a complete parseable example", () => {
+    const prompt = buildOpenUIPrompt();
+    for (const c of Object.values(minimalLibrary.toSpec().components)) {
+      expect(prompt).toContain(c.signature);
+    }
+    const example = prompt.split("\x60\x60\x60openui\n")[1]?.split("\n\x60\x60\x60")[0];
+    expect(example).toBeTruthy();
+    const result = createParser(minimalLibrary.toJSONSchema(), "Stack").parse(example!);
+    expect(result.root?.typeName).toBe("Stack");
+    expect(result.meta.errors).toEqual([]);
+    expect(result.meta.unresolved).toEqual([]);
+  });
+});
