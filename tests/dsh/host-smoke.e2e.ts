@@ -204,3 +204,120 @@ it('keeps counter, slider and checklist local, isolates two real fences and rese
     await scaffold.close()
   }
 }, 120_000)
+
+class FollowUpAdapter extends LlmAdapter {
+  calls: GenerateOptions[] = []
+  override async listModels(name: string) { return [{ provider: name, id: model, name: model }] }
+  override async *stream(options: GenerateOptions): AsyncIterable<StreamChunk> {
+    this.calls.push(options)
+    const answer = this.calls.length === 1
+      ? '\x60\x60\x60openui\nroot = Stack([Title("Choose a volume"), slider, send])\n$volume = 40\nslider = Slider($volume, 0, 100, 1, "Volume", "%")\nsend = Button("Explain selection", @ToAssistant("Explain volume", {dshOpenUI: true, selection: $volume}))\n\x60\x60\x60'
+      : 'FOLLOW_UP_RECEIVED'
+    yield { type: 'block-start', index: 0, blockType: 'text' }
+    yield { type: 'text-delta', index: 0, text: answer }
+    yield { type: 'block-end', index: 0, block: { type: 'text', text: answer } }
+    yield { type: 'finish', reason: { kind: 'stop' } }
+  }
+}
+it('proposes a selected value, protects a draft and submits only after native confirmation', async () => {
+  const packageDir = process.env.DSH_OPENUI_PLUGIN_DIR!
+  const scaffold = await launchWebScaffold({ extraInstallAnchors: [join(packageDir, 'package.json')] })
+  const adapter = new FollowUpAdapter()
+  const browser = await chromium.launch()
+  try {
+    scaffold.ctx.effect(() => scaffold.ctx.llm.registerAdapter([provider], adapter), 'dsh-openui follow-up adapter')
+    await scaffold.ctx.agentDefaultModel.saveSelection({ provider, model })
+    await scaffold.ctx.loader.create({ name: 'dsh-openui' })
+    const page = await newEnglishPage(browser)
+    await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
+    await page.waitForSelector('[class*="frame"]', { timeout: 30_000 })
+    await connectFreshWorkspace(page, scaffold.workspaceCwd)
+    const input = page.locator('[data-composer-input]').first()
+    const first = scaffold.whenTurnSettled(60_000)
+    void first.catch(() => undefined)
+    await writeComposerDraft(page, input, 'Show follow-up fixture.')
+    await input.press('Enter')
+    const sessionId = await first
+    const fence = page.locator('[data-dsh-openui-fence][data-openui-streaming="false"]').first()
+    await fence.getByRole('slider', { name: 'Volume' }).press('End')
+    await fence.getByRole('button', { name: 'Explain selection' }).click()
+    const confirm = fence.getByRole('button', { name: 'Send follow-up', exact: true })
+    await confirm.waitFor()
+    expect(adapter.calls.length).toBe(1)
+    expect(await fence.locator('pre').textContent()).toContain('100')
+    await page.screenshot({ path: resolve(process.env.DSH_OPENUI_EVIDENCE_DIR ?? '.', 'm6-confirm.png') })
+    await writeComposerDraft(page, input, 'Do not overwrite this draft')
+    await confirm.click()
+    await fence.getByText('Follow-up blocked: session busy or draft not empty.', { exact: true }).waitFor()
+    expect(await input.textContent()).toContain('Do not overwrite this draft')
+    expect(adapter.calls.length).toBe(1)
+    await writeComposerDraft(page, input, '')
+    await fence.getByRole('button', { name: 'Explain selection' }).click()
+    const second = scaffold.whenTurnSettled(60_000)
+    void second.catch(() => undefined)
+    await confirm.click({ clickCount: 2 })
+    expect(await second).toBe(sessionId)
+    await page.getByText('FOLLOW_UP_RECEIVED', { exact: true }).waitFor()
+    expect(adapter.calls.length).toBe(2)
+    expect(JSON.stringify(adapter.calls[1]?.messages)).toContain('Selected data (JSON)')
+    expect(JSON.stringify(adapter.calls[1]?.messages)).toContain('100')
+    await page.screenshot({ path: resolve(process.env.DSH_OPENUI_EVIDENCE_DIR ?? '.', 'm6-followup.png') })
+  } finally { await browser.close(); await scaffold.close() }
+}, 120_000)
+
+
+it('switches between real session scopes and reopens history without automatic follow-up', async () => {
+  const packageDir = process.env.DSH_OPENUI_PLUGIN_DIR!
+  const scaffold = await launchWebScaffold({ extraInstallAnchors: [join(packageDir, 'package.json')] })
+  const adapter = new FollowUpAdapter()
+  const browser = await chromium.launch()
+  try {
+    scaffold.ctx.effect(() => scaffold.ctx.llm.registerAdapter([provider], adapter), 'dsh-openui lifecycle adapter')
+    await scaffold.ctx.agentDefaultModel.saveSelection({ provider, model })
+    await scaffold.ctx.loader.create({ name: 'dsh-openui' })
+    const page = await newEnglishPage(browser)
+    await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
+    await page.waitForSelector('[class*="frame"]', { timeout: 30_000 })
+    await connectFreshWorkspace(page, scaffold.workspaceCwd)
+    const input = page.locator('[data-composer-input]').first()
+    const first = scaffold.whenTurnSettled(60_000)
+    void first.catch(() => undefined)
+    await writeComposerDraft(page, input, 'Lifecycle session A')
+    await input.press('Enter')
+    const a = await first
+    const fence = page.locator('[data-dsh-openui-fence][data-openui-streaming="false"]').first()
+    await fence.getByRole('button', { name: 'Explain selection' }).click()
+    await fence.getByRole('button', { name: 'Send follow-up' }).waitFor()
+    expect(adapter.calls).toHaveLength(1)
+
+    await page.getByRole('button', { name: 'New session', exact: true }).last().click()
+    await page.getByText('Into the Unknown', { exact: true }).waitFor()
+    const second = scaffold.whenTurnSettled(60_000)
+    void second.catch(() => undefined)
+    await writeComposerDraft(page, input, 'Lifecycle session B')
+    await input.press('Enter')
+    const b = await second
+    expect(b).not.toBe(a)
+    expect(adapter.calls).toHaveLength(2)
+    await page.getByText('FOLLOW_UP_RECEIVED', { exact: true }).waitFor()
+    expect(await page.locator('[data-dsh-openui-fence]').count()).toBe(0)
+
+    await page.locator('[data-row-key="session:' + a + '"]').click()
+    await fence.getByRole('button', { name: 'Explain selection' }).waitFor()
+    expect(adapter.calls).toHaveLength(2)
+    await page.reload()
+    await fence.getByRole('button', { name: 'Explain selection' }).waitFor({ timeout: 30_000 })
+    expect(await fence.getByRole('button', { name: 'Send follow-up' }).count()).toBe(0)
+    expect(adapter.calls).toHaveLength(2)
+    await fence.getByRole('slider', { name: 'Volume' }).press('End')
+    await fence.getByRole('button', { name: 'Explain selection' }).click()
+    const followUp = scaffold.whenTurnSettled(60_000)
+    void followUp.catch(() => undefined)
+    await fence.getByRole('button', { name: 'Send follow-up' }).click()
+    expect(await followUp).toBe(a)
+    expect(adapter.calls).toHaveLength(3)
+    expect(JSON.stringify(adapter.calls[2]?.messages)).toContain('Selected data (JSON)')
+    expect(JSON.stringify(adapter.calls[2]?.messages)).toContain('100')
+    await page.screenshot({ path: resolve(process.env.DSH_OPENUI_EVIDENCE_DIR ?? '.', 'm6-history-followup.png') })
+  } finally { await browser.close(); await scaffold.close() }
+}, 120_000)

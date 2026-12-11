@@ -12,11 +12,11 @@ class Boundary extends Component<{ children: ReactNode; source: string }, { fail
   }
 }
 
-/** Local-only renderer; forward the cumulative program and document streaming status to OpenUI. */
-export function RendererView({ source, library, onParseResult, streaming = false }: {
-  source: string; library: Library; streaming?: boolean; onParseResult?: (result: ParseResult | null) => void;
+/** Renderer with optional action proposal callback; forward the cumulative program and document streaming status to OpenUI. */
+export function RendererView({ source, library, onParseResult, onAction, streaming = false }: {
+  source: string; library: Library; streaming?: boolean; onAction?: (event: unknown) => void; onParseResult?: (result: ParseResult | null) => void;
 }) {
   if (source.length > 16_384) return <p role="alert">Program exceeds the preview limit.</p>;
   return <Boundary source={source}><Renderer library={library} response={source} isStreaming={streaming}
-    toolProvider={null} onAction={() => undefined} onParseResult={onParseResult} publishObservability={false} /></Boundary>;
+    toolProvider={null} onAction={event => { if (!streaming) onAction?.(event); }} onParseResult={onParseResult} publishObservability={false} /></Boundary>;
 }

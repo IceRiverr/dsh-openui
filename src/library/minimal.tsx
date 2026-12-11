@@ -17,7 +17,7 @@ function official(name: string) {
   if (!component) throw new Error("Missing official component: " + name);
   return component;
 }
-const Button = { ...official("Button"), description: "Button with an explicit local @Set or @Reset action." };
+const Button = { ...official("Button"), description: "Button with explicit local @Set/@Reset or user-confirmed @ToAssistant follow-up." };
 const Slider = official("Slider");
 const Checkbox = official("Checkbox");
 

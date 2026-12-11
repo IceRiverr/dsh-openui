@@ -1,6 +1,6 @@
 # M5 — 真实模型生成 UI
 
-状态：实现待验证（第一增量）；尚未运行真实在线模型。
+状态：Validated（2026-12-11，M5 PR #9）。
 
 ## 最小实现
 
@@ -10,5 +10,9 @@
 
 - 单元测试：真实组件签名出现在 prompt 中；内置例子可被正式 Parser 解析。
 - 真实 DSH host 测试：固定 adapter 捕获实际 messages，确认系统段已送达，保持原 M2–M4 测试。
-- 在线模型验收（待执行）：使用 DSH 正常对话路径和已配置的真实模型，不引入第二次推理。固定记录版本、输入、原始输出及渲染证据，验证中文计数器、滑块、清单、普通文字问答，以及 Markdown 混排。每类至少三次，记录可解析率、交互正确率及失败样本。无凭据时报告阻塞，不以固定 adapter 代替真实推理。
+- 在线模型验收：使用 DSH 正常对话路径和已配置的真实模型，不引入第二次推理。固定记录版本、输入、原始输出及渲染证据，验证中文计数器、滑块、清单、普通文字问答，以及 Markdown 混排。每类至少三次，记录可解析率、交互正确率及失败样本。无凭据时报告阻塞，不以固定 adapter 代替真实推理。
 - M6 的 Agent Action Bridge 不在本阶段。
+
+## 验收证据
+
+M5 head `430e7d8`：[标准 CI](https://github.com/IceRiverr/dsh-openui/actions/runs/48727758762)、[宿主 CI](https://github.com/IceRiverr/dsh-openui/actions/runs/48727758791)、[真实模型实验](https://github.com/IceRiverr/dsh-openui/actions/runs/48727749773) 均成功。Live 15/15，测试阶段 91.36s，模型 deepseek-v4-flash；Artifact m5-live-screenshots 保存真实输出及截图。受限六组件、固定任务与明确标签，不代表一般开放域成功率。合并提交 `325a449`。
