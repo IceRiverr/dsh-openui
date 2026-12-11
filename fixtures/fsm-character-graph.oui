@@ -1,0 +1,108 @@
+root = Col([header, machine])
+header = Row([heading, Spacer(), reset], 2, "center", "between")
+heading = Col([Title("Character FSM"), Text("角色行为状态模拟器", "sm", "muted")], 1, "start")
+$current = "Idle"
+$events = []
+$showAll = false
+canMove = $current == "Idle"
+canStop = $current == "Run"
+canAttack = $current == "Idle" || $current == "Run"
+canDamage = $current != "Dead"
+canFinish = $current == "Attack" || $current == "Hit"
+canKill = $current != "Dead"
+atIdle = $current == "Idle"
+atRun = $current == "Run"
+atAttack = $current == "Attack"
+atHit = $current == "Hit"
+idleShown = atIdle ? 1 : ($showAll ? 0.45 : 0)
+idleStroke = atIdle ? "chart1" : "faint"
+runShown = atRun ? 1 : ($showAll ? 0.45 : 0)
+runStroke = atRun ? "chart1" : "faint"
+attackShown = atAttack ? 1 : ($showAll ? 0.45 : 0)
+attackStroke = atAttack ? "chart1" : "faint"
+hitShown = atHit ? 1 : ($showAll ? 0.45 : 0)
+hitStroke = atHit ? "chart1" : "faint"
+currentCn = $current == "Idle" ? "待机" : $current == "Run" ? "奔跑" : $current == "Attack" ? "攻击" : $current == "Hit" ? "受击" : "死亡"
+machine = Card([currentBlock, graphCard, showAll, Divider(), dispatchTitle, dispatch, note, Divider(), historyHeader, historyBlock], "outline", 3, 4)
+currentBlock = Col([Caption("当前状态 · Current State"), currentValue, Text(currentCn, "sm", "muted")], 1, "center")
+currentValue = Title($current, "2xl", $current == "Dead" ? "danger" : "ink")
+graphCard = Card([graph], "soft", 2, 2)
+graph = Svg([edges, nodes], "0 0 600 470", "角色行为状态图", "100%")
+edges = G([idleRunPath, idleRunHead, runIdlePath, runIdleHead, idleAttackPath, idleAttackHead, runAttackPath, runAttackHead, attackIdlePath, attackIdleHead, hitIdlePath, hitIdleHead, attackHitPath, attackHitHead, idleHitPath, idleHitHead, runHitPath, runHitHead, attackDeadPath, attackDeadHead, hitDeadPath, hitDeadHead, idleDeadPath, idleDeadHead, runDeadPath, runDeadHead])
+idleRunPath = Path("M 267 102.6 Q 193.8 122.4 148.8 183.5", null, idleStroke, 2, idleShown)
+idleRunHead = Polygon("141.4,188.5 146,179.3 151.6,187.6", idleStroke, null, null, idleShown)
+runIdlePath = Path("M 143 187.4 Q 188 126.3 261.2 106.5", null, runStroke, 2, runShown)
+runIdleHead = Polygon("268.6,101.5 264,110.7 258.4,102.4", runStroke, null, null, runShown)
+idleAttackPath = Path("M 333 102.6 Q 406.2 122.4 451.2 183.5", null, idleStroke, 2, idleShown)
+idleAttackHead = Polygon("458.6,188.5 448.4,187.6 454,179.3", idleStroke, null, null, idleShown)
+runAttackPath = Path("M 150 210 Q 296.5 230 443 210", null, runStroke, 2, runShown)
+runAttackHead = Polygon("452,210 443,215 443,205", runStroke, null, null, runShown)
+attackIdlePath = Path("M 457 187.4 Q 412 126.3 338.8 106.5", null, attackStroke, 2, attackShown)
+attackIdleHead = Polygon("331.4,101.5 341.6,102.4 336,110.7", attackStroke, null, null, attackShown)
+hitIdlePath = Path("M 167.9 344.2 Q 201.1 222 279 122", null, hitStroke, 2, hitShown)
+hitIdleHead = Polygon("283,114 283.5,124.3 274.5,119.8", hitStroke, null, null, hitShown)
+attackHitPath = Path("M 454.2 227.9 Q 314.2 275.5 192 359", null, attackStroke, 2, attackShown)
+attackHitHead = Polygon("184,363 189.8,354.5 194.3,363.5", attackStroke, null, null, attackShown)
+idleHitPath = Path("M 282.1 115.8 Q 244.5 235.8 171 338", null, idleStroke, 2, idleShown)
+idleHitHead = Polygon("167,346 166.5,335.7 175.5,340.2", idleStroke, null, null, idleShown)
+runHitPath = Path("M 119.2 248.9 Q 109.7 296.2 139.2 334.2", null, runStroke, 2, runShown)
+runHitHead = Polygon("141.3,343 134.4,335.4 144.1,333.1", runStroke, null, null, runShown)
+attackDeadPath = Path("M 480.8 248.9 Q 451.3 287 460.8 334.2", null, attackStroke, 2, attackShown)
+attackDeadHead = Polygon("458.7,343 455.9,333.1 465.6,335.4", attackStroke, null, null, attackShown)
+hitDeadPath = Path("M 190 380 Q 296.5 360 403 380", null, hitStroke, 2, hitShown)
+hitDeadHead = Polygon("412,380 403,385 403,375", hitStroke, null, null, hitShown)
+idleDeadPath = Path("M 317.9 115.8 Q 324.2 251.5 429 338", null, idleStroke, 2, idleShown)
+idleDeadHead = Polygon("433,346 424.5,340.2 433.5,335.7", idleStroke, null, null, idleShown)
+runDeadPath = Path("M 145.8 227.9 Q 294.8 257.7 408 359", null, runStroke, 2, runShown)
+runDeadHead = Polygon("416,363 405.7,363.5 410.2,354.5", runStroke, null, null, runShown)
+nodes = G([idleNode, runNode, attackNode, hitNode, deadNode])
+activeFill = "color-mix(in srgb, #0285ff 14%, transparent)"
+deadFill = "color-mix(in srgb, #d93036 14%, transparent)"
+idleNode = G([idleHalo, idleCircle, idleName, idleCn])
+idleHalo = Circle(300, 80, 46, "chart1", null, null, $current == "Idle" ? 0.2 : 0)
+idleCircle = Circle(300, 80, 38, $current == "Idle" ? activeFill : "surface", $current == "Idle" ? "chart1" : "faint", $current == "Idle" ? 3 : 2)
+idleName = SvgText("Idle", 300, 85, 18, $current == "Idle" ? "ink" : "muted", "middle", "semibold")
+idleCn = SvgText("待机", 300, 104, 11, "muted", "middle")
+runNode = G([runHalo, runCircle, runName, runCn])
+runHalo = Circle(110, 210, 46, "chart1", null, null, $current == "Run" ? 0.2 : 0)
+runCircle = Circle(110, 210, 38, $current == "Run" ? activeFill : "surface", $current == "Run" ? "chart1" : "faint", $current == "Run" ? 3 : 2)
+runName = SvgText("Run", 110, 215, 18, $current == "Run" ? "ink" : "muted", "middle", "semibold")
+runCn = SvgText("奔跑", 110, 234, 11, "muted", "middle")
+attackNode = G([attackHalo, attackCircle, attackName, attackCn])
+attackHalo = Circle(490, 210, 46, "chart1", null, null, $current == "Attack" ? 0.2 : 0)
+attackCircle = Circle(490, 210, 38, $current == "Attack" ? activeFill : "surface", $current == "Attack" ? "chart1" : "faint", $current == "Attack" ? 3 : 2)
+attackName = SvgText("Attack", 490, 215, 18, $current == "Attack" ? "ink" : "muted", "middle", "semibold")
+attackCn = SvgText("攻击", 490, 234, 11, "muted", "middle")
+hitNode = G([hitHalo, hitCircle, hitName, hitCn])
+hitHalo = Circle(150, 380, 46, "chart1", null, null, $current == "Hit" ? 0.2 : 0)
+hitCircle = Circle(150, 380, 38, $current == "Hit" ? activeFill : "surface", $current == "Hit" ? "chart1" : "faint", $current == "Hit" ? 3 : 2)
+hitName = SvgText("Hit", 150, 385, 18, $current == "Hit" ? "ink" : "muted", "middle", "semibold")
+hitCn = SvgText("受击", 150, 404, 11, "muted", "middle")
+deadNode = G([deadHalo, deadCircle, deadName, deadCn])
+deadHalo = Circle(450, 380, 46, "danger", null, null, $current == "Dead" ? 0.2 : 0)
+deadCircle = Circle(450, 380, 38, $current == "Dead" ? deadFill : "surface", $current == "Dead" ? "danger" : "faint", $current == "Dead" ? 3 : 2)
+deadName = SvgText("Dead", 450, 385, 18, $current == "Dead" ? "danger" : "muted", "middle", "semibold")
+deadCn = SvgText("死亡", 450, 404, 11, "muted", "middle")
+showAll = Checkbox($showAll, "显示全部状态间转换连线")
+dispatchTitle = Label("发送事件 Dispatch Event")
+dispatch = Grid([moveBtn, stopBtn, attackBtn, damageBtn, finishBtn, killBtn], 3, 120, 2)
+moveAction = Action([@Set($events, @Append($events, $current + " → Move → Run")), @Set($current, "Run")])
+stopAction = Action([@Set($events, @Append($events, $current + " → Stop → Idle")), @Set($current, "Idle")])
+attackAction = Action([@Set($events, @Append($events, $current + " → Attack → Attack")), @Set($current, "Attack")])
+damageAction = Action([@Set($events, @Append($events, $current + " → Damage → Hit")), @Set($current, "Hit")])
+finishAction = Action([@Set($events, @Append($events, $current + " → Finish → Idle")), @Set($current, "Idle")])
+killAction = Action([@Set($events, @Append($events, $current + " → Kill → Dead")), @Set($current, "Dead")])
+moveBtn = Button("移动", moveAction, canMove ? "solid" : "outline", "primary", null, "move", !canMove, true)
+stopBtn = Button("停止", stopAction, canStop ? "solid" : "outline", "primary", null, "square", !canStop, true)
+attackBtn = Button("攻击", attackAction, canAttack ? "solid" : "outline", "primary", null, "swords", !canAttack, true)
+damageBtn = Button("受击", damageAction, canDamage ? "solid" : "outline", "primary", null, "heart-crack", !canDamage, true)
+finishBtn = Button("动作结束", finishAction, canFinish ? "solid" : "outline", "primary", null, "check", !canFinish, true)
+killBtn = Button("致命伤害", killAction, canKill ? "solid" : "outline", "primary", null, "skull", !canKill, true)
+note = Text("实心按钮表示当前状态接受的事件；未定义的事件会被禁用。", "xs", "muted")
+historyHeader = Row([Label("转换历史"), Spacer(), Caption("" + @Count($events) + " 个事件")], 2, "center", "between")
+historyBlock = @Count($events) == 0 ? emptyHistory : history
+emptyHistory = Text("等待输入事件。", "sm", "muted")
+history = List($events, "bullet", true)
+reset = Button("重置", @Reset($current, $events), "outline", "primary", null, "rotate-ccw")
+
+

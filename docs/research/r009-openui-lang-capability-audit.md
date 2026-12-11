@@ -58,6 +58,8 @@
 
 四个翻译后的 Demo 在 Chromium 中全部通过：状态切换、历史记录、非法转换（Dead 后 Move 仍为 Dead）、重置、Slider 联动、SVG 高亮、条件组件切换、`Text` 换行。
 
+补充 `fixtures/fsm-character-graph.oui` 复现参考截图中的 Character FSM：5 节点手绘 Svg 图、当前节点光晕、按当前状态过滤的连线、6 个事件按钮的 `disabled` 绑定、历史计数与重置。该程序 106 statements / 1,896 tokens，仍在 128 statements / 2,048 tokens 的准入限制内；`Button` 第 7 个位置参数是 `disabled`，配合 `!canMove` 可让“实心/禁用”状态完全由响应式表达式驱动。
+
 ## 5. 发现的能力问题
 
 ### F1 组件库词汇不一致（首要问题）

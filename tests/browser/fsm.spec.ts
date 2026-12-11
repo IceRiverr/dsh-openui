@@ -122,3 +122,38 @@ history = TextContent($history == "" ? "等待输入事件" : $history)`);
   await expect(preview.getByRole("heading", { name: "有限状态机实验" })).toHaveCount(0);
   await preview.screenshot({ path: "test-results/fsm-official-program.png" });
 });
+
+test("character graph fsm enables only the events valid in the current state", async ({ page }) => {
+  await page.goto("/");
+  const preview = page.getByRole("region", { name: "Preview" });
+  await page.getByLabel("OpenUI Lang").fill(fixture("fsm-character-graph"));
+  await expect(preview.getByRole("heading", { name: "Character FSM" })).toBeVisible();
+  await expect(preview.getByRole("img", { name: "角色行为状态图" })).toBeVisible();
+  await expect(preview.getByRole("heading", { name: "Idle", exact: true })).toBeVisible();
+  await expect(preview.getByRole("button", { name: "移动" })).toBeEnabled();
+  await expect(preview.getByRole("button", { name: "停止" })).toBeDisabled();
+  await expect(preview.getByRole("button", { name: "动作结束" })).toBeDisabled();
+  await preview.screenshot({ path: "test-results/fsm-character-graph-default.png" });
+  await preview.getByRole("button", { name: "移动" }).click();
+  await expect(preview.getByRole("heading", { name: "Run", exact: true })).toBeVisible();
+  await expect(preview.getByRole("button", { name: "停止" })).toBeEnabled();
+  await expect(preview.getByRole("button", { name: "移动" })).toBeDisabled();
+  await expect(preview.getByText("Idle → Move → Run", { exact: true })).toBeVisible();
+  await preview.getByRole("button", { name: "攻击" }).click();
+  await expect(preview.getByRole("heading", { name: "Attack", exact: true })).toBeVisible();
+  await preview.getByRole("button", { name: "受击" }).click();
+  await expect(preview.getByRole("heading", { name: "Hit", exact: true })).toBeVisible();
+  await preview.getByRole("button", { name: "动作结束" }).click();
+  await expect(preview.getByRole("heading", { name: "Idle", exact: true })).toBeVisible();
+  await preview.getByRole("button", { name: "致命伤害" }).click();
+  await expect(preview.getByRole("heading", { name: "Dead", exact: true })).toBeVisible();
+  for (const name of ["移动", "停止", "攻击", "受击", "动作结束", "致命伤害"])
+    await expect(preview.getByRole("button", { name })).toBeDisabled();
+  await preview.getByRole("checkbox", { name: "显示全部状态间转换连线" }).click();
+  await expect(preview.getByRole("checkbox", { name: "显示全部状态间转换连线" })).toBeChecked();
+  await preview.getByRole("button", { name: "重置" }).click();
+  await expect(preview.getByRole("heading", { name: "Idle", exact: true })).toBeVisible();
+  await expect(preview.getByText("等待输入事件。", { exact: true })).toBeVisible();
+  await expect(page.getByText("Diagnostics: 0 errors")).toBeVisible();
+  await preview.screenshot({ path: "test-results/fsm-character-graph.png" });
+});
