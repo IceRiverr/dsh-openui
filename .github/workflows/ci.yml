@@ -1,4 +1,4 @@
-name: M0 CI
+name: CI
 
 on:
   push:
@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   check:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 12
     env:
       OPENUI_TELEMETRY_DISABLED: "1"
@@ -36,7 +36,7 @@ jobs:
       - name: Preserve generated lockfile
         uses: actions/upload-artifact@v4
         with:
-          name: m0-package-lock
+          name: package-lock
           path: package-lock.json
           if-no-files-found: error
       - name: Typecheck
@@ -47,3 +47,21 @@ jobs:
         run: npm run build
       - name: Execute compiled smoke test
         run: npm run smoke
+      - name: Build playground
+        run: npm run build:playground
+      - uses: actions/upload-artifact@v4
+        with:
+          name: playground-build
+          path: playground-dist/
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Browser tests
+        run: npm run test:browser
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: browser-evidence
+          path: |
+            playwright-report/
+            test-results/
+          if-no-files-found: ignore
