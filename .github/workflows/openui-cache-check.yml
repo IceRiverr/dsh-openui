@@ -44,9 +44,6 @@ jobs:
       - name: Build real DSH artifacts
         working-directory: upstream-dsh
         run: pnpm run build:artifacts
-      - name: Install upstream Chromium
-        working-directory: upstream-dsh
-        run: pnpm --filter @deepseek-ai/dsh-web-frontend exec playwright install --with-deps chromium
       - name: Measure live DeepSeek cache usage and request prefixes
         env:
           DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
