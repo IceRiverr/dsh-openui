@@ -1,0 +1,13 @@
+root = Col([Title("StateGraph 组件", "lg"), intro, graph, status, controls])
+intro = Text("节点和边只写一次；当前状态变化时只重新高亮，不需要手写坐标和箭头。", "sm", "muted")
+$current = "Idle"
+$showAll = false
+graph = StateGraph([{id: "Idle", label: "Idle", description: "待机"}, {id: "Run", label: "Run", description: "奔跑"}, {id: "Attack", label: "Attack", description: "攻击"}, {id: "Hit", label: "Hit", description: "受击"}, {id: "Dead", label: "Dead", description: "死亡"}], [{from: "Idle", to: "Run", label: "Move"}, {from: "Run", to: "Idle", label: "Stop"}, {from: "Idle", to: "Attack", label: "Attack"}, {from: "Run", to: "Attack", label: "Attack"}, {from: "Attack", to: "Idle", label: "Finish"}, {from: "Attack", to: "Hit", label: "Damage"}, {from: "Hit", to: "Idle", label: "Finish"}, {from: "Hit", to: "Dead", label: "Kill"}, {from: "Attack", to: "Dead", label: "Kill"}], $current, $showAll)
+status = Text("当前状态：" + $current, "lg", null, "semibold")
+controls = Row([idleBtn, runBtn, attackBtn, hitBtn, deadBtn, showAll], 2, "start", "start", true)
+idleBtn = Button("待机", @Set($current, "Idle"), "outline")
+runBtn = Button("奔跑", @Set($current, "Run"), "outline")
+attackBtn = Button("攻击", @Set($current, "Attack"), "outline")
+hitBtn = Button("受击", @Set($current, "Hit"), "outline")
+deadBtn = Button("死亡", @Set($current, "Dead"), "outline")
+showAll = Checkbox($showAll, "显示全部连线")

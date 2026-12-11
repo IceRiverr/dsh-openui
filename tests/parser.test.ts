@@ -142,16 +142,21 @@ describe("M6 follow-up admission", () => {
 
 import { library as upstreamLibrary } from "@openuidev/intelligent-ui-library";
 import { pendingReview } from "../src/library/native.js";
+import { StateGraph } from "../src/library/state-graph.js";
 describe("native alignment catalog", () => {
-  it("reuses upstream definitions and functions without custom components", () => {
+  it("reuses upstream definitions and adds only the reviewed StateGraph", () => {
     expect(nativeLibrary.root).toBe("Col");
     expect(nativeLibrary.components.Stack).toBeUndefined();
-    expect(Object.keys(nativeLibrary.components).sort()).toEqual(
-      Object.keys(upstreamLibrary.components).filter(name => !pendingReview.has(name)).sort(),
-    );
+    expect(Object.keys(nativeLibrary.components).sort()).toEqual([
+      ...Object.keys(upstreamLibrary.components).filter(name => !pendingReview.has(name)),
+      "StateGraph",
+    ].sort());
     for (const [name, component] of Object.entries(nativeLibrary.components)) {
+      if (name === "StateGraph") continue;
       expect(component).toBe(upstreamLibrary.components[name]);
     }
+    expect(nativeLibrary.components.StateGraph).toBe(StateGraph);
+    expect(buildOpenUIPrompt()).toContain("StateGraph(nodes:");
     expect(Object.keys(nativeLibrary.functions ?? {}).sort()).toEqual(Object.keys(upstreamLibrary.functions ?? {}).sort());
     expect(buildOpenUIPrompt()).not.toContain('Button("View", @OpenUrl');
     expect(buildOpenUIPrompt()).not.toContain("Buttons without an action automatically send");
@@ -167,7 +172,7 @@ import { diagnosticLabel, summarizeParseResult } from "../src/client/diagnostics
 
 describe("program admission", () => {
   it("admits ordinary fixtures and incomplete streaming statements", () => {
-    for (const name of ["m4-interaction", "native-dashboard", "native-svg", "native-form", "fsm-turnstile", "fsm-explosion", "fsm-character", "fsm-graph", "fsm-character-graph"]) {
+    for (const name of ["m4-interaction", "native-dashboard", "native-svg", "native-form", "fsm-turnstile", "fsm-explosion", "fsm-character", "fsm-graph", "fsm-character-graph", "state-graph"]) {
       const source = readFileSync(new URL(`../fixtures/${name}.oui`, import.meta.url), "utf8");
       expect(programFitsLimits(source)).toBe(true);
       expect(programFitsLimits(source.slice(0, Math.floor(source.length / 2)))).toBe(true);
@@ -233,7 +238,7 @@ describe("interface diagnostics", () => {
 });
 
 describe("native combined fixtures", () => {
-  for (const name of ["native-dashboard", "native-svg", "native-form", "fsm-turnstile", "fsm-explosion", "fsm-character", "fsm-graph", "fsm-character-graph"]) {
+  for (const name of ["native-dashboard", "native-svg", "native-form", "fsm-turnstile", "fsm-explosion", "fsm-character", "fsm-graph", "fsm-character-graph", "state-graph"]) {
     it("parses " + name, () => {
       const source = readFileSync(new URL("../fixtures/" + name + ".oui", import.meta.url), "utf8");
       const result = createParser(nativeLibrary.toJSONSchema(), "Col").parse(source);
@@ -380,4 +385,3 @@ class FakeStyle {
     if (index >= 0) this.styles.splice(index, 1);
   }
 }
-
