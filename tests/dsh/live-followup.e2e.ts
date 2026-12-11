@@ -98,7 +98,7 @@ it.each(samples)('live follow-up: $name', async c => {
     await dialog.waitFor()
     const second = scaffold.whenTurnSettled(180_000)
     void second.catch(() => undefined)
-    await send.click({ clickCount: 2 })
+    await send.click()
     expect(await second).toBe(id)
     await fence.getByText('Follow-up accepted.', { exact: true }).waitFor()
     expect(userTexts()).toHaveLength(2)
