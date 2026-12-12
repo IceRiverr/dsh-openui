@@ -1,10 +1,10 @@
 import { useState, useRef, useEffect, useMemo, useSyncExternalStore, type ReactNode, type SyntheticEvent } from "react";
 import { ThemeProvider } from "@openuidev/intelligent-ui-library";
 import type { ParseResult } from "@openuidev/react-lang";
-import { createPortal } from "react-dom";
+import { ReviewDialog } from "./ReviewDialog.js";
 import { RendererBoundary, RendererView } from "./RendererView.js";
 import { nativeLibrary } from "../library/native.js";
-import { proposeFollowUp, type FollowUp, type SubmitFollowUp } from "./action-bridge.js";
+import { proposeFollowUp, type FollowUp, type Snapshot, type SubmitFollowUp } from "./action-bridge.js";
 import { LimitNotice } from "./notices.js";
 import { programFitsLimits, programLimitIssue } from "../program-limits.js";
 
@@ -25,23 +25,15 @@ function ActiveFence({ code, streaming, children, submitFollowUp, themeSource = 
   const [parse, setParse] = useState<{ result: ParseResult | null } | null>(null);
   const [proposal, setProposal] = useState<(FollowUp & { source: string }) | null>(null);
   const [status, setStatus] = useState("");
+  const zh = typeof document !== "undefined" && (document.documentElement.lang || navigator.language).startsWith("zh");
   const pending = useRef(false);
   const alive = useRef(true);
-  const confirmRef = useRef<HTMLButtonElement>(null);
+  const [saved, setSaved] = useState<Snapshot & { source: string; question: string }>();
   /** The last captured gesture was a real user input, not a scripted click. */
   const trustedGesture = useRef(false);
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
-  useEffect(() => { setProposal(null); }, [code, streaming]);
+  useEffect(() => { setProposal(null); setSaved(undefined); setStatus(""); }, [code, streaming]);
   const current = !streaming && proposal?.source === code ? proposal : null;
-  useEffect(() => {
-    if (!current) return;
-    confirmRef.current?.focus();
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setProposal(null);
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [current]);
   const hasRoot = Boolean(parse?.result?.root || parse?.result?.rootExpression);
   const showFallback = !streaming && parse !== null && !hasRoot;
   // React capture handlers also cover controls portaled outside this DOM subtree.
@@ -64,13 +56,13 @@ function ActiveFence({ code, streaming, children, submitFollowUp, themeSource = 
   const send = async (message: string, quick: boolean) => {
     if (!submitFollowUp || pending.current || streaming) return;
     pending.current = true;
+    setStatus(zh ? "正在发送…" : quick ? "Sending quick action…" : "Submitting follow-up…");
     setProposal(null);
-    setStatus(quick ? "Sending quick action…" : "Submitting follow-up…");
     try {
       const accepted = await submitFollowUp(message);
       if (alive.current) setStatus(accepted
-        ? (quick ? "Quick action accepted." : "Follow-up accepted.")
-        : "Follow-up blocked: session busy or draft not empty.");
+        ? (zh ? "已发送" : quick ? "Quick action accepted." : "Follow-up accepted.")
+        : zh ? "会话忙或输入框有草稿，未发送。" : "Follow-up blocked: session busy or draft not empty.");
     } catch {
       if (alive.current) setStatus("Follow-up failed. Check the conversation before retrying.");
     } finally { pending.current = false; }
@@ -84,30 +76,21 @@ function ActiveFence({ code, streaming, children, submitFollowUp, themeSource = 
           const gestureTrusted = trustedGesture.current;
           trustedGesture.current = false;
           const next = proposeFollowUp(event);
-          if (!next) return;
+          if (!next) { setStatus(zh ? "无法发送，请减少所选内容并检查参数。" : "Cannot send this selection. Check its size and values."); return; }
           if (next.trusted && gestureTrusted) { void send(next.message, true); return; }
           setStatus("");
           setProposal({ ...next, source: code });
         }}/></ThemeProvider>
     </div>
-    {current && !showFallback && typeof document !== "undefined" && createPortal(<div role="presentation"
-      onClick={() => setProposal(null)}
-      style={{ position: "fixed", inset: 0, zIndex: 1000, display: "flex", alignItems: "center", justifyContent: "center", padding: 24, background: "rgba(15, 23, 42, 0.45)" }}>
-      <section role="dialog" aria-modal="true" aria-labelledby="dsh-openui-confirm-title"
-        onClick={event => event.stopPropagation()}
-        style={{ width: "100%", maxWidth: 560, maxHeight: "75vh", overflow: "auto", padding: 16, borderRadius: 12, background: "Canvas", color: "CanvasText", border: "1px solid rgba(128, 128, 128, 0.45)", boxShadow: "0 16px 48px rgba(0, 0, 0, 0.3)" }}>
-        <h2 id="dsh-openui-confirm-title" style={{ margin: 0, fontSize: 16 }}>Review before sending</h2>
-        <p style={{ margin: "4px 0 12px", fontSize: 13, opacity: 0.75 }}>Nothing has been sent yet. This message will be added as your user message.</p>
-        <pre style={{ margin: 0, padding: 8, borderRadius: 8, background: "rgba(127, 127, 127, 0.1)", fontSize: 12, lineHeight: 1.5, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{current.preview}</pre>
-        <div style={{ display: "flex", gap: 8, justifyContent: "flex-end", marginTop: 12 }}>
-          <button type="button" onClick={() => setProposal(null)}>Cancel</button>
-          <button ref={confirmRef} type="button" style={{ fontWeight: 600 }} onClick={event => {
-            if (!event.nativeEvent.isTrusted || pending.current || !submitFollowUp || streaming) return;
-            void send(current.message, false);
-          }}>Confirm and send</button>
-        </div>
-      </section>
-    </div>, document.body)}
+    {current && !showFallback && <ReviewDialog proposal={current}
+      baseline={saved?.source === code && saved.question === current.question ? saved : undefined}
+      onSave={() => { setSaved({ source: code, question: current.question, data: current.data, values: current.values }); setProposal(null); }}
+      onClear={() => setSaved(undefined)} onCancel={() => setProposal(null)}
+      onSend={message => void send(message, false)}/>}
+    {saved?.source === code && <div style={{ fontSize: 13, marginBlock: 8 }}>
+      {zh ? "已暂存。调整参数后，再点同一个分析按钮即可对比。" : "Values saved. Adjust the controls and use the same button to compare."}
+      <button type="button" onClick={() => setSaved(undefined)}>{zh ? "清除暂存" : "Clear saved values"}</button>
+    </div>}
     {status && <p role="status">{status}</p>}
     {streaming && !hasRoot && <p role="status">Preparing interface…</p>}
     {showFallback && children}

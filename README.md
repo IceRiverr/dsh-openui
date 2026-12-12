@@ -6,11 +6,21 @@ A lightweight, streaming-first generative UI plugin for [DeepSeek Harness](https
 
 基于 OpenUI，为 DeepSeek Harness 提供轻量、实时、可靠、可扩展的生成式 UI 能力。
 
+## 在对话中对比两套参数
+
+> 我在规划一段 10 秒的动画，想自己拖动帧率和每帧渲染秒数，马上看到总帧数和总耗时，试两套参数后请你根据我的选择分析怎么压缩时间。
+
+在模型生成的面板中调整第一组参数，点分析按钮，选择「暂存参数，不发送」。调整第二组，再点同一个按钮。核对变化项，勾选附上暂存参数，编辑问题并确认发送。只想比较数值时，查看对照表后取消即可。
+
+每张卡片只在内存中保留一组参数。刷新、卸载或更换程序会清除暂存。需要模型通过同一个固定问题的 `@ToAssistant` 动作传出当前数据。没有分析按钮时，可明确要求模型补上。
+
+本地体验可运行 `npm run dev` 并打开终端地址下的 [/?estimate](http://127.0.0.1:5173/?estimate)。此页只模拟提交，无需模型或 DSH。见 [实际宿主实验](docs/research/r011-compare-followup.md)。
+
 ## Status / 项目状态
 
 **Phase 0 — 静态研究已归档；Phase 1 — M0–M6 已通过概念验证；Phase 2 — Native Alignment 已合入并通过基本可用性验收。**
 
-当前版本已加入 DSH 0.2.2-rc.5 客户端兼容回退（运行时 CSS 注入、`canInsertReferences` 特性检测）；真实 0.2.2 宿主验收与完整组件/主题矩阵仍未完成。见 [兼容性说明](docs/design/openui-native-alignment/compatibility.md)。
+当前版本已加入 DSH 0.2.2-rc.5 客户端兼容回退（运行时 CSS 注入、`canInsertReferences` 特性检测）；已在该版本 Web 宿主验证参数对比和回传，完整组件/主题矩阵仍未完成。见 [兼容性说明](docs/design/openui-native-alignment/compatibility.md)。
 
 M2 已构建可由固定 DSH 0.2.3-alpha.4 源码环境加载的最小实验插件；尚无正式发布版本，尚未确认广泛的宿主兼容范围。不要把计划中的能力理解为已实现功能。
 
