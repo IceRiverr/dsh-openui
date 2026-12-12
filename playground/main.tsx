@@ -1,4 +1,6 @@
 /// <reference types="vite/client" />
+import { OpenUIFence } from "../src/client/fence.js";
+import { renderEstimate } from "../src/library/render-estimate.js";
 import React, { useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
 import type { ParseResult } from "@openuidev/react-lang";
@@ -15,6 +17,7 @@ const streamFrames = [
 ];
 
 function App() {
+  const [sent, setSent] = useState("");
   const [mode, setMode] = useState<"native" | "official">("native");
   const [source, setSource] = useState(nativeProgram);
   const [result, setResult] = useState<ParseResult | null>(null);
@@ -27,6 +30,15 @@ function App() {
     else if (streamStep === 0) { setSource(streamFrames[1]!); setStreamStep(1); }
     else setStreamStep(2);
   }
+  if (new URLSearchParams(location.search).has("estimate")) return <main style={{ maxWidth: 620 }}>
+    <header><small>DSH OPENUI · 本地体验</small><h1>比较两套渲染参数</h1>
+      <p>点击「分析渲染预算」暂存第一组。调整滑块，再次点击分析，勾选对比。此页只预览消息，不连接模型。</p>
+    </header>
+    <section style={{ background: "white", padding: 22, borderRadius: 16, marginTop: 20 }}>
+      <OpenUIFence code={renderEstimate} streaming={false} submitFollowUp={async message => { setSent(message); return true; }}/>
+    </section>
+    {sent && <pre aria-label="Local message" style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{sent}</pre>}
+  </main>;
   return <main>
     <header><small>DSH-OPENUI / NATIVE ALIGNMENT</small><h1>Renderer Playground</h1><p>Local fixtures · no model or tools</p></header>
     <nav aria-label="Fixture library"><button aria-pressed={mode === "native"} onClick={() => { setMode("native"); setResult(null); setStreamStep(-1); }}>Native catalog</button><button aria-pressed={mode === "official"} onClick={() => { setMode("official"); setResult(null); setStreamStep(-1); }}>Official library</button>{mode === "native" && <button onClick={replayStep}>{streamStep === 0 ? "Append chunk" : streamStep === 1 ? "Finish stream" : "Replay stream"}</button>}{mode === "native" && <button onClick={() => { setSource(interactionProgram); setStreamStep(-1); }}>Interaction fixture</button>}</nav>

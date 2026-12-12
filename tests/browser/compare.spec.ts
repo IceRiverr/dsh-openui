@@ -1,0 +1,56 @@
+import { test, expect } from "@playwright/test";
+
+test("compare two local render estimates and send only the reviewed message", async ({ page }) => {
+  await page.goto("/?estimate");
+  const ask = page.getByRole("button", { name: "分析渲染预算" });
+  const dialog = page.getByRole("dialog");
+  const sent = page.getByLabel("Local message");
+  await expect(page.getByText("240 帧 · 总耗时 1200 秒")).toBeVisible();
+  await ask.click();
+  await dialog.getByRole("button", { name: "Save values locally" }).click();
+  await expect(sent).toHaveCount(0);
+  await page.getByRole("slider").first().press("End");
+  await expect(page.getByText("600 帧 · 总耗时 3000 秒")).toBeVisible();
+  await ask.click();
+  const preview = dialog.locator("pre");
+  await expect(dialog.getByRole("row").filter({hasText: "totalSeconds"})).toHaveText("totalSeconds12003000");
+  await expect(preview).not.toContainText('"fps":24');
+  await dialog.getByRole("checkbox").check();
+  await expect(preview).toContainText('"fps":24');
+  await expect(preview).toContainText('"fps":60');
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await expect(sent).toHaveCount(0);
+  await ask.click();
+  await dialog.getByRole("checkbox").check();
+  const question = dialog.getByRole("textbox");
+  await question.fill(" ");
+  const confirm = dialog.getByRole("button", { name: "Confirm and send" });
+  await expect(confirm).toBeDisabled();
+  await question.fill("比较这两档的成本");
+  const message = await preview.textContent();
+  expect(message).toContain("比较这两档的成本");
+  await confirm.click();
+  await expect(sent).toHaveText(message!);
+  await expect(page.getByRole("slider").first()).toHaveValue("60");
+});
+
+test("narrow Chinese review keeps saved data local and clearable", async ({ page }) => {
+  await page.setViewportSize({width: 360, height: 640});
+  await page.goto("/?estimate");
+  await page.locator("html").evaluate(el => el.setAttribute("lang", "zh-CN"));
+  const ask = page.getByRole("button", { name: "分析渲染预算" });
+  await ask.click();
+  await page.getByRole("button", {name: "暂存参数，不发送"}).click();
+  await page.getByRole("slider").first().press("End");
+  await ask.click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("checkbox").check();
+  expect(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await expect(dialog.getByRole("button", {name: "确认发送"})).toBeInViewport();
+  await dialog.getByRole("button", {name: "清除暂存"}).click();
+  await expect(dialog.getByRole("table")).toHaveCount(0);
+  await expect(dialog.locator("pre")).not.toContainText('"fps":24');
+  await dialog.getByRole("button", {name: "取消"}).click();
+  await expect(page.getByLabel("Local message")).toHaveCount(0);
+});

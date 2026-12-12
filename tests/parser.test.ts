@@ -80,7 +80,7 @@ describe("M6 follow-up admission", () => {
   const event = { type: "continue_conversation", humanFriendlyMessage: "Explain", params: { context: 42 } };
   it("allows only bounded native conversation proposals", () => {
     expect(proposeFollowUp(event)?.message).toContain("42");
-    expect(proposeFollowUp(event)?.preview).not.toContain("user confirmed");
+    expect(proposeFollowUp(event)?.message).toBe("Explain\n\nSelected data (JSON):\n42");
     expect(proposeFollowUp({ ...event, type: "open_url" })).toBeNull();
     expect(proposeFollowUp({ ...event, params: {} })?.message).toContain("Explain");
     expect(proposeFollowUp({ ...event, params: { url: "https://example.com" } })).toBeNull();
@@ -90,7 +90,7 @@ describe("M6 follow-up admission", () => {
   it("only one-click sends an exact host quick-action prompt without context or form", () => {
     const action = quickActions[0]!;
     const trusted = proposeFollowUp({ type: "continue_conversation", humanFriendlyMessage: action.prompt, params: {} });
-    expect(trusted).toMatchObject({ trusted: true, message: action.prompt, preview: action.prompt });
+    expect(trusted).toMatchObject({ trusted: true, message: action.prompt, question: action.prompt });
     expect(proposeFollowUp({ type: "continue_conversation", humanFriendlyMessage: action.prompt, params: { context: 1 } })?.trusted).toBe(false);
     const formState = { contact: { name: { value: "Alice" } } };
     expect(proposeFollowUp({

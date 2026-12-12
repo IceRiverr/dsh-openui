@@ -16,6 +16,10 @@
 | R009 | [OpenUI Lang 1.0 能力审计：FSM 样本](r009-openui-lang-capability-audit.md) | Playground 实测完成；真实 DSH 对话桥与流式矩阵待验证 |
 | R010 | [宿主自定义 StateGraph](r010-state-graph-component.md) | 组件、浏览器与单测通过；大图性能/移动端待验证 |
 
+## 交互体验
+
+- [R011 暂存一组参数并比较](r011-compare-followup.md) · DSH 0.2.2-rc.5 Web 两轮对话实测。
+
 ## 下一步
 
 M6 已完成固定版本验收；R008 的固定目录与 Legacy 策略已被 Native Alignment 替代。PR #13 已合入，基本可用性验收通过；后续全面验证与生产就绪工作另行推进。遵守 [MVP 验证计划](../design/mvp-validation.md)；实验未完成之前不宣称生产可用。设计文件参见 [design](../design/README.md)。

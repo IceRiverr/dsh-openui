@@ -1,3 +1,4 @@
+import { renderEstimate } from "../library/render-estimate.js";
 import { nativeLibrary } from "../library/native.js";
 import { programLimits } from "../program-limits.js";
 import { quickActions } from "../library/quick-actions.js";
@@ -31,8 +32,10 @@ export function buildOpenUIPrompt(): string {
   const generated = nativeLibrary.prompt({
     preamble: "DSH OpenUI local UI (experimental)\nAnswer normally in Markdown. Use a complete triple-backtick openui fence when an interactive interface is useful or explicitly requested. Each fence is independent; include concise plain text when useful. Use the official Col root. Never output partial edit-only statements.",
     toolCalls: false, bindings: true, builtinFunctions: true, inlineMode: false, editMode: false,
-    examples: ["\x60\x60\x60openui\n" + counterExample + "\n\x60\x60\x60"],
+    examples: [counterExample, renderEstimate].map(code => "\x60\x60\x60openui\n" + code + "\n\x60\x60\x60"),
     additionalRules: [
+      "For parameter exploration use one compact interactive panel: state assumptions and units, give meaningful defaults, compute the result locally from the same variables, and offer reset. Keep straightforward explanations in Markdown. Match the user’s language.",
+      "When the user wants advice on their chosen values, finish with one clearly labeled @ToAssistant button. Keep its question constant and pass the current inputs and derived results as a small, flat context object with units in the keys. The review dialog lets the user save values locally, change controls and use the same button to compare two sets before sending. For that workflow use a single set of controls and tell the user to save only the FIRST set, adjust the controls, then reopen and tick comparison before confirming. Never tell the user to save twice. Do not duplicate the panel or simulate host submission.",
       "Use only the listed components and functions. Those signatures are the complete registered catalog: a name from another OpenUI library or an older docs example is unregistered and is dropped, not aliased. Native Link is for a user-clicked http(s) URL from the user or a reliable source; never fabricate one. Do not automatically fetch external resources or use Query, Mutation, arbitrary JavaScript or unapproved actions.",
       `Keep each program within ${programLimits.characters} characters and ${programLimits.statements} statements. Split large inline arrays or expressions into named statements. Prefer compact interfaces; ordinary text answers do not need a UI.`,
       "Keep computed lists and repeated components small. Use @Take before @Each when displaying a subset of a list and avoid deeply nested loops.",

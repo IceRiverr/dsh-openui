@@ -5,7 +5,8 @@ import { trustedQuickAction } from "../library/quick-actions.js";
  * quick-action prompt is the one exception: it is sent immediately because the
  * message was authored by the host, not by the model.
  */
-export type FollowUp = { message: string; preview: string; trusted: boolean };
+export type Snapshot = { data: string; values?: Record<string, string> };
+export type FollowUp = Snapshot & { message: string; question: string; trusted: boolean };
 export type SubmitFollowUp = (message: string) => Promise<boolean>;
 function safeJSON(value: unknown): boolean {
   let budget = 4096;
@@ -65,11 +66,12 @@ export function proposeFollowUp(event: unknown): FollowUp | null {
   // A trusted action must match the host catalog exactly and carry only the
   // context keys/values the catalog permits. Anything else needs confirmation.
   const action = name === undefined ? trustedQuickAction(text, context) : undefined;
-  if (action !== undefined && body.length <= 4096) {
-    return { message: body, preview: body, trusted: true };
-  }
-  const message = "OpenUI follow-up (user confirmed):\n" + body;
-  return message.length <= 4096 ? { message, preview: body, trusted: false } : null;
+  if (body.length > 4096) return null;
+  // Freeze display values at click time. Never read the renderer store again.
+  const values = plainRecord(context) && !fields
+    ? Object.fromEntries(Object.entries(context).map(([key, value]) => [key, JSON.stringify(value)]))
+    : undefined;
+  return { message: body, question: text, data: body.slice(text.length), values, trusted: action !== undefined };
 }
 export interface ComposerSnapshot {
   phase: string; draft: string; attachmentIds: readonly unknown[];
